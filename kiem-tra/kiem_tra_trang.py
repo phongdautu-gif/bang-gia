@@ -20,6 +20,61 @@ loi, ghi = [], []
 def ok(cond, ten, chi_tiet=''):
     (ghi if cond else loi).append(f"{'✅' if cond else '❌'} {ten}{': ' + chi_tiet if chi_tiet else ''}")
 
+# ---- Đối chiếu số HIỂN THỊ với số liệu gốc (bắt lỗi đơn vị ×10 / ×1000 trong index.html) ----
+VPS = 'https://bgapidatafeed.vps.com.vn/'
+BN = 'https://data-api.binance.vision'
+DOC_O = """sel => { const o = {}; document.querySelectorAll(sel + ' .kv').forEach(e => o[e.querySelector('span').innerText.trim()] = e.querySelector('b').innerText.trim());
+  document.querySelectorAll(sel + ' .cd').forEach(e => o['cd:' + e.querySelector('span').innerText.trim()] = [e.querySelector('b').innerText.trim(), (e.querySelector('small') || {}).innerText || '']); return o }"""
+
+def so(s):
+    """Lấy số đầu tiên trong chuỗi hiển thị, bỏ dấu phẩy nghìn."""
+    import re
+    m = re.search(r'-?[\d,]+(?:\.\d+)?', s or '')
+    return float(m.group().replace(',', '')) if m else None
+
+def ty_txt(v):  # cùng quy tắc làm tròn với hàm ty() trong index.html
+    return f'{v / 1e12:.2f} nghìn tỷ' if abs(v) >= 1e12 else f'{v / 1e9:.{1 if abs(v) >= 1e10 else 2}f} tỷ'
+
+def bang(ten, hien, mong, sai=0.0):
+    good = hien is not None and mong is not None and abs(hien - mong) <= sai
+    n = lambda x: f'{x:,.0f}' if float(x).is_integer() else f'{x:,}'
+    ok(good, ten, f'trang {n(hien)} / gốc {n(mong)}' if hien is not None and mong is not None else f'trang {hien} / gốc {mong}')
+
+async def doi_chieu_vn(pg, sym):
+    try: q = json.loads(fetch(VPS + 'getliststockdata/' + sym))[0]  # đúng bản trang vừa nhận
+    except Exception as e: return ok(False, f'{sym}: đọc số liệu VPS để đối chiếu', str(e))
+    await pg.click('[data-tab="ov"]'); await pg.wait_for_timeout(1500)
+    o = await pg.evaluate(DOC_O, '#p_ov')
+    bang(f'{sym} Giá khớp = VPS lastPrice', so(o.get('Giá khớp')), round(float(q['lastPrice']), 2))
+    bang(f'{sym} Tham chiếu = VPS r', so(o.get('Tham chiếu')), round(float(q['r']), 2))
+    ts = (o.get('Trần / Sàn') or '').split('/')
+    bang(f'{sym} Trần = VPS c', so(ts[0]), round(float(q['c']), 2))
+    bang(f'{sym} Sàn = VPS f', so(ts[1] if len(ts) > 1 else ''), round(float(q['f']), 2))
+    bang(f'{sym} Khối lượng = lot × 10', so(o.get('Khối lượng')), round(float(q['lot']) * 10))
+    nb, ns = o.get('cd:NN mua', ['', '']), o.get('cd:NN bán', ['', ''])
+    bang(f'{sym} NN mua = fBVol × 10', so(nb[0]), round(float(q['fBVol']) * 10))
+    bang(f'{sym} NN bán = fSVolume × 10', so(ns[0]), round(float(q['fSVolume']) * 10))
+    for ten, sub, k in [('NN mua', nb[1], 'fBValue'), ('NN bán', ns[1], 'fSValue')]:
+        mong = ty_txt(float(q[k]) * 1000)
+        ok(sub.strip() == mong, f'{sym} Giá trị {ten} = {k} × 1000', f'trang "{sub.strip()}" / gốc "{mong}"')
+    bang(f'{sym} Room NN còn = fRoom × 10', so(o.get('Room NN còn')), round(float(q['fRoom']) * 10))
+    await pg.click('[data-tab="ob"]'); await pg.wait_for_timeout(1500)
+    rows = await pg.evaluate("() => [...document.querySelectorAll('#p_ob table.ob tr')].slice(0, 1).map(r => [...r.cells].map(c => c.innerText.trim()))")
+    r1 = rows[0] if rows else ['', '', '', '']
+    for ten, txt, k in [('Dư mua bước 1 = KL g1 × 10', r1[0], 'g1'), ('Dư bán bước 1 = KL g4 × 10', r1[3] if len(r1) > 3 else '', 'g4')]:
+        kl = float((str(q.get(k) or '0|0').split('|') + ['0'])[1] or 0) * 10
+        bang(f'{sym} {ten}', so(txt) or 0.0, round(kl))
+
+async def doi_chieu_btc(pg):
+    await pg.click('[data-tab="ov"]'); await pg.wait_for_timeout(1500)
+    o = await pg.evaluate(DOC_O, '#p_ov')
+    hien = so(o.get('Giá'))
+    try:
+        with urllib.request.urlopen(BN + '/api/v3/ticker/24hr?symbol=BTCUSDT', timeout=20) as r: goc = float(json.loads(r.read())['lastPrice'])
+    except Exception as e: return ok(False, 'BTC: đọc giá Binance để đối chiếu', str(e))
+    lech = abs(hien - goc) / goc * 100 if hien else 100
+    ok(lech < 0.5, 'BTC Giá lệch < 0,5% so với Binance ticker/24hr', f'trang {hien:,} / Binance {goc:,} (lệch {lech:.3f}%)' if hien else f'trang {o.get("Giá")!r}')
+
 async def main():
     async with async_playwright() as p:
         px = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
@@ -47,9 +102,11 @@ async def main():
             txt = await pg.inner_text(f'#p_{t}')
             ok(need.lower() in txt.lower() and 'Chưa đủ dữ liệu' not in txt, f'Tab {t} hiển thị', txt[:80].replace('\n', ' · '))
             await pg.screenshot(path=str(OUT / f'2-hpg-{t}.png'))
+        await doi_chieu_vn(pg, 'HPG')
         await pg.click('[data-tab="wl"]'); await pg.click('.row[data-s="BTCUSDT"]'); await pg.wait_for_timeout(3000)
         await pg.click('[data-tf="4H"]'); await pg.wait_for_timeout(6000)
         await pg.click('[data-tab="ad"]'); await pg.wait_for_timeout(1500)
+        await doi_chieu_btc(pg)
         txt = await pg.inner_text('#p_ad'); ok('Khung 1D' in txt, 'Alden BTC 4H dùng xu hướng 1D', txt[:100].replace('\n', ' · '))
         await pg.screenshot(path=str(OUT / '3-btc-4h-alden.png'))
         await pg.click('#qs'); await pg.keyboard.type('hoa phat'); await pg.wait_for_timeout(1500)

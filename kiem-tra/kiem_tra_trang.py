@@ -40,10 +40,23 @@ def bang(ten, hien, mong, sai=0.0):
     n = lambda x: f'{x:,.0f}' if float(x).is_integer() else f'{x:,}'
     ok(good, ten, f'trang {n(hien)} / gốc {n(mong)}' if hien is not None and mong is not None else f'trang {hien} / gốc {mong}')
 
+async def cho_tab(pg, t, can=(), cho_toi=15000):
+    """Bấm tab rồi CHỜ CÓ ĐIỀU KIỆN tới khi nội dung không còn "Đang tải" và có đủ các chữ trong `can`
+    (thay cho chờ cố định 1,5 giây gây báo lỗi giả – issue #6). Trả (đạt, nội dung tab)."""
+    await pg.click(f'[data-tab="{t}"]')
+    try:
+        await pg.wait_for_function("""([sel, can]) => { const e = document.querySelector(sel); if (!e) return false;
+            const x = e.innerText.toLowerCase(); return !x.includes('đang tải') && can.every(c => x.includes(c.toLowerCase())) }""",
+            arg=[f'#p_{t}', list(can)], timeout=cho_toi)
+        dat = True
+    except Exception: dat = False
+    return dat, await pg.inner_text(f'#p_{t}')
+
 async def doi_chieu_vn(pg, sym):
     try: q = json.loads(fetch(VPS + 'getliststockdata/' + sym))[0]  # đúng bản trang vừa nhận
     except Exception as e: return ok(False, f'{sym}: đọc số liệu VPS để đối chiếu', str(e))
-    await pg.click('[data-tab="ov"]'); await pg.wait_for_timeout(1500)
+    dat, txt = await cho_tab(pg, 'ov', ['GIAO DỊCH', 'Giá khớp'])
+    if not dat: ok(False, f'{sym}: tab ov chưa có "Giá khớp" (dữ liệu VPS) sau 15 giây', txt[:80].replace('\n', ' · '))
     o = await pg.evaluate(DOC_O, '#p_ov')
     bang(f'{sym} Giá khớp = VPS lastPrice', so(o.get('Giá khớp')), round(float(q['lastPrice']), 2))
     bang(f'{sym} Tham chiếu = VPS r', so(o.get('Tham chiếu')), round(float(q['r']), 2))
@@ -58,7 +71,8 @@ async def doi_chieu_vn(pg, sym):
         mong = ty_txt(float(q[k]) * 1000)
         ok(sub.strip() == mong, f'{sym} Giá trị {ten} = {k} × 1000', f'trang "{sub.strip()}" / gốc "{mong}"')
     bang(f'{sym} Room NN còn = fRoom × 10', so(o.get('Room NN còn')), round(float(q['fRoom']) * 10))
-    await pg.click('[data-tab="ob"]'); await pg.wait_for_timeout(1500)
+    dat, txt = await cho_tab(pg, 'ob', ['KHỚP LỆNH'])
+    if not dat: ok(False, f'{sym}: tab ob vẫn chưa có dữ liệu VPS sau 15 giây', txt[:80].replace('\n', ' · '))
     rows = await pg.evaluate("() => [...document.querySelectorAll('#p_ob table.ob tr')].slice(0, 1).map(r => [...r.cells].map(c => c.innerText.trim()))")
     r1 = rows[0] if rows else ['', '', '', '']
     for ten, txt, k in [('Dư mua bước 1 = KL g1 × 10', r1[0], 'g1'), ('Dư bán bước 1 = KL g4 × 10', r1[3] if len(r1) > 3 else '', 'g4')]:
@@ -66,7 +80,7 @@ async def doi_chieu_vn(pg, sym):
         bang(f'{sym} {ten}', so(txt) or 0.0, round(kl))
 
 async def doi_chieu_btc(pg):
-    await pg.click('[data-tab="ov"]'); await pg.wait_for_timeout(1500)
+    await cho_tab(pg, 'ov', ['GIAO DỊCH 24 GIỜ', 'Giá'])
     o = await pg.evaluate(DOC_O, '#p_ov')
     hien = so(o.get('Giá'))
     try:
@@ -97,10 +111,10 @@ async def main():
         await pg.screenshot(path=str(OUT / '1-vnindex.png'))
         await pg.click('.row[data-s="HPG"]') if await pg.locator('.row[data-s="HPG"]').count() else None
         await pg.wait_for_timeout(4000)
-        for t, need in [('ov', 'GIAO DỊCH'), ('mf', 'Thanh khoản'), ('ob', 'KHỚP LỆNH'), ('ad', 'Định vị Alden')]:
-            await pg.click(f'[data-tab="{t}"]'); await pg.wait_for_timeout(1500)
-            txt = await pg.inner_text(f'#p_{t}')
-            ok(need.lower() in txt.lower() and 'Chưa đủ dữ liệu' not in txt, f'Tab {t} hiển thị', txt[:80].replace('\n', ' · '))
+        # Cổ phiếu: tab ov phải có "Giá khớp" (dữ liệu VPS), không chấp nhận bản dự phòng chỉ có "Điểm hiện tại" – issue #6
+        for t, need in [('ov', ['GIAO DỊCH', 'Giá khớp']), ('mf', ['Thanh khoản']), ('ob', ['KHỚP LỆNH']), ('ad', ['Định vị Alden'])]:
+            dat, txt = await cho_tab(pg, t, need)
+            ok(dat and 'Chưa đủ dữ liệu' not in txt, f'Tab {t} hiển thị', txt[:80].replace('\n', ' · ') + ('' if dat else ' (hết 15 giây chờ)'))
             await pg.screenshot(path=str(OUT / f'2-hpg-{t}.png'))
         await doi_chieu_vn(pg, 'HPG')
         await pg.click('[data-tab="wl"]'); await pg.click('.row[data-s="BTCUSDT"]'); await pg.wait_for_timeout(3000)

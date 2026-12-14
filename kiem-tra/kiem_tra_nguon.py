@@ -82,6 +82,25 @@ def c_finfo():
             diff = abs(dd['v'][-1] - d0['nmVolume']) / d0['nmVolume']
             ghi('Đối chiếu khối lượng dchart ↔ finfo (HPG)', 'DAT' if diff < .02 else 'CANH_BAO', f'lệch {diff * 100:.2f}% ({dd["v"][-1]:,} vs {d0["nmVolume"]:,})')
 
+CHO_LAY_LAI = 45  # giây chờ trước khi lấy lại hai nguồn khi lệch trong phiên
+
+def doi_chieu_don_vi(muc, cap, ten_a, ten_b):
+    """cap(lan) trả (giá trị VPS đã nhân hệ số, giá trị VNDirect). Lần 0 dùng số đã lấy.
+    Ngoài phiên: lệch ≥ 5% là LOI. Trong phiên: lệch ≥ 5% thì chờ rồi lấy lại cả hai nguồn;
+    vẫn lệch mà tỉ lệ trong 0,7–1,3 là hai nguồn lệch nhịp (CANH_BAO), ngoài khoảng đó là sai đơn vị (LOI)."""
+    a, b = cap(0)
+    diff = abs(a - b) / max(1, b)
+    ct = f'{ten_a} = {a:,.0f}, {ten_b} = {b:,.0f} (lệch {diff * 100:.1f}%)'
+    if diff < .05: return ghi(muc, 'DAT', ct)
+    if not phien_mo(): return ghi(muc, 'LOI', ct)
+    time.sleep(CHO_LAY_LAI)
+    a, b = cap(1)
+    diff, ti_le = abs(a - b) / max(1, b), a / max(1, b)
+    ct += f'; lấy lại sau {CHO_LAY_LAI} giây: {ten_a} = {a:,.0f}, {ten_b} = {b:,.0f} (lệch {diff * 100:.1f}%, tỉ lệ {ti_le:.2f})'
+    if diff < .05: ghi(muc, 'DAT', ct)
+    elif .7 <= ti_le <= 1.3: ghi(muc, 'CANH_BAO', ct + ' – hai nguồn lệch nhịp cập nhật, không phải sai đơn vị')
+    else: ghi(muc, 'LOI', ct + ' – tỉ lệ ngoài 0,7–1,3, nghi sai đơn vị')
+
 def c_vps():
     q, cors = get(VPS + 'getliststockdata/HPG')
     q = q[0]
@@ -96,12 +115,18 @@ def c_vps():
     if dd and float(q['lot']) > 0:
         last = dt.datetime.fromtimestamp(dd['t'][-1], TZ).date()
         if last == now.date() or not phien_mo():
-            diff = abs(float(q['lot']) * 10 - dd['v'][-1]) / max(1, dd['v'][-1])
-            ghi('Đơn vị VPS (lot × 10 = cổ phiếu)', 'DAT' if diff < .05 else 'LOI', f'lot×10 = {float(q["lot"]) * 10:,.0f}, dchart = {dd["v"][-1]:,} (lệch {diff * 100:.1f}%)')
+            def cap_lot(lan):
+                qq = q if lan == 0 else get(VPS + 'getliststockdata/HPG')[0][0]
+                vv = dd['v'][-1] if lan == 0 else get(dchart('HPG', 'D', 15))[0]['v'][-1]
+                return float(qq['lot']) * 10, vv
+            doi_chieu_don_vi('Đơn vị VPS (lot × 10 = cổ phiếu)', cap_lot, 'lot×10', 'dchart')
     fr = ctx.get('fr')
     if fr and (fr[0]['tradingDate'] == now.date().isoformat() or not phien_mo()) and fr[0]['buyVol']:
-        diff = abs(float(q['fBVol']) * 10 - fr[0]['buyVol']) / fr[0]['buyVol']
-        ghi('Đơn vị VPS khối ngoại (fBVol × 10)', 'DAT' if diff < .05 else 'LOI', f'lệch {diff * 100:.1f}% so với VNDirect')
+        def cap_nn(lan):
+            qq = q if lan == 0 else get(VPS + 'getliststockdata/HPG')[0][0]
+            ff = fr[0] if lan == 0 else get(FI + 'foreigns?q=code:HPG&sort=tradingDate:desc&size=5')[0]['data'][0]
+            return float(qq['fBVol']) * 10, ff['buyVol']
+        doi_chieu_don_vi('Đơn vị VPS khối ngoại (fBVol × 10)', cap_nn, 'fBVol×10', 'VNDirect buyVol')
     t, _ = get(VPS + 'getliststocktrade/HPG')
     sides = {x.get('side') for x in t}
     if t and not sides & {'B', 'S'}: ghi('VPS khớp lệnh', 'LOI', f'trường side không còn B/S: {sides}')

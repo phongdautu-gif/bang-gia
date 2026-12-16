@@ -123,9 +123,13 @@ async def main():
         await doi_chieu_btc(pg)
         txt = await pg.inner_text('#p_ad'); ok('Khung 1D' in txt, 'Alden BTC 4H dùng xu hướng 1D', txt[:100].replace('\n', ' · '))
         await pg.screenshot(path=str(OUT / '3-btc-4h-alden.png'))
-        await pg.click('#qs'); await pg.keyboard.type('hoa phat'); await pg.wait_for_timeout(1500)
+        # Tìm mã: chờ có điều kiện tới khi có kết quả (tối đa 15 giây) thay chờ cố định 1,5 giây – issue #10
+        await pg.click('#qs'); await pg.keyboard.type('hoa phat')
+        try:
+            await pg.wait_for_function("() => document.querySelectorAll('.sr').length > 0", timeout=15000); het_gio = False
+        except Exception: het_gio = True
         first = await pg.locator('.sr b').first.inner_text() if await pg.locator('.sr').count() else ''
-        ok(first == 'HPG', 'Tìm "hoa phat" ra HPG đầu tiên', first); await pg.keyboard.press('Escape')
+        ok(first == 'HPG', 'Tìm "hoa phat" ra HPG đầu tiên', first + (' (hết 15 giây chờ)' if het_gio else '')); await pg.keyboard.press('Escape')
         ctx = await b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, ignore_https_errors=True)
         m = await ctx.new_page()
         for pat in ['**/dchart-api.vndirect.com.vn/**', '**/api-finfo.vndirect.com.vn/**', '**/bgapidatafeed.vps.com.vn/**']: await m.route(pat, route)

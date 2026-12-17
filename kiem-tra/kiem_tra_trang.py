@@ -3,17 +3,23 @@
 Số liệu VN được tải trước rồi trả cho trang (VNDirect chặn trình duyệt không giao diện; không giả user-agent).
 Binance gọi trực tiếp. Chạy: python3 kiem-tra/kiem_tra_trang.py [đường_dẫn_index.html]
 Ảnh chụp lưu ở /tmp/kiem-tra-anh/. Mã thoát 1 nếu có lỗi."""
-import asyncio, json, os, sys, time, urllib.request, pathlib
+import asyncio, json, os, sys, threading, time, urllib.request, pathlib
 from playwright.async_api import async_playwright
 
 HTML = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path(__file__).parent.parent / 'index.html').resolve()
 OUT = pathlib.Path('/tmp/kiem-tra-anh'); OUT.mkdir(exist_ok=True)
 CACHE = {}
+DA_TRA = set()  # các URL đã trả cho trang (qua route)
+_KHOA, _KHOA_CHUNG = {}, threading.Lock()
 
 def fetch(url):
-    if url not in CACHE:
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (kiem-tra bang-gia)'})
-        with urllib.request.urlopen(req, timeout=30) as r: CACHE[url] = r.read()
+    # Khoá theo URL: yêu cầu thứ hai chờ yêu cầu đầu tải xong rồi lấy đúng bản trong CACHE,
+    # không tải bản thứ hai (trong phiên sổ lệnh đổi liên tục → báo lỗi giả – issue #12).
+    with _KHOA_CHUNG: k = _KHOA.setdefault(url, threading.Lock())
+    with k:
+        if url not in CACHE:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (kiem-tra bang-gia)'})
+            with urllib.request.urlopen(req, timeout=30) as r: CACHE[url] = r.read()
     return CACHE[url]
 
 loi, ghi = [], []
@@ -53,10 +59,13 @@ async def cho_tab(pg, t, can=(), cho_toi=15000):
     return dat, await pg.inner_text(f'#p_{t}')
 
 async def doi_chieu_vn(pg, sym):
-    try: q = json.loads(fetch(VPS + 'getliststockdata/' + sym))[0]  # đúng bản trang vừa nhận
-    except Exception as e: return ok(False, f'{sym}: đọc số liệu VPS để đối chiếu', str(e))
     dat, txt = await cho_tab(pg, 'ov', ['GIAO DỊCH', 'Giá khớp'])
     if not dat: ok(False, f'{sym}: tab ov chưa có "Giá khớp" (dữ liệu VPS) sau 15 giây', txt[:80].replace('\n', ' · '))
+    url = VPS + 'getliststockdata/' + sym
+    # Chỉ đối chiếu với ĐÚNG byte trang đã nhận (đọc sau khi tab ov đã có "Giá khớp") – issue #12
+    if url not in DA_TRA or url not in CACHE: return ok(False, f'{sym}: trang chưa nhận số liệu VPS để đối chiếu', url)
+    try: q = json.loads(CACHE[url])[0]
+    except Exception as e: return ok(False, f'{sym}: đọc số liệu VPS để đối chiếu', str(e))
     o = await pg.evaluate(DOC_O, '#p_ov')
     bang(f'{sym} Giá khớp = VPS lastPrice', so(o.get('Giá khớp')), round(float(q['lastPrice']), 2))
     bang(f'{sym} Tham chiếu = VPS r', so(o.get('Tham chiếu')), round(float(q['r']), 2))
@@ -98,6 +107,7 @@ async def main():
         async def route(r):
             try: body = await asyncio.to_thread(fetch, r.request.url)
             except Exception as e: return await r.fulfill(status=502, body=str(e))
+            DA_TRA.add(r.request.url)
             await r.fulfill(status=200, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'}, body=body)
         for pat in ['**/dchart-api.vndirect.com.vn/**', '**/api-finfo.vndirect.com.vn/**', '**/bgapidatafeed.vps.com.vn/**']: await pg.route(pat, route)
         errs = []

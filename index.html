@@ -1768,9 +1768,14 @@ function tuyCompute(hd, B = bars, opt = TUY.opt) {
    let pre = best.H; for (let i = Math.max(0, k - 104); i <= k - best.N; i++) pre = Math.max(pre, hb[i].high);
    const drop = 1 - best.L / pre, rng = best.H / best.L - 1; return { ok: drop >= dz && best.N >= 10 && rng <= rz, N: best.N, drop, rng } };
   let j = -1; const map = T.map(t => { while (j + 1 < hb.length && hb[j + 1].time + dur <= t + ld) j++; return j });
-  ctxAt = i => { const k = map[i]; if (k < 4) return null; const c = mkCtx(hc[k], w10[k], w30[k], w30[k - 4]); if (!c) return null; const wb = wBase(k);
+  // khối lượng tuần: đã có tuần cạn kiệt lực bán trong nền (≤50% TB 52 tuần), 4 tuần gần nhất khối lượng quay lại (>80%)
+  const wVol = k => { if (k < 20) return null; let s = 0, c = 0; for (let i = Math.max(0, k - 51); i <= k; i++) { s += hb[i].volume; c++ } const a = s / c || 1;
+   let mn = Infinity; for (let i = k - 16; i <= k - 4; i++) mn = Math.min(mn, hb[i].volume); const l4 = (hb[k].volume + hb[k - 1].volume + hb[k - 2].volume + hb[k - 3].volume) / 4;
+   return { dry: mn / a <= .5, back: l4 / a > .8, mn: mn / a, l4: l4 / a } };
+  ctxAt = i => { const k = map[i]; if (k < 4) return null; const c0 = mkCtx(hc[k], w10[k], w30[k], w30[k - 4]); if (!c0) return null; const wb = wBase(k), wv = wVol(k), c = { ...c0, wv };
    const bt = wb ? `giảm ${(wb.drop * 100).toFixed(0)}% từ đỉnh, nền ${wb.N} tuần biên độ ${(wb.rng * 100).toFixed(0)}%` : '';
-   if (wb?.ok) return { ...c, k: 'B2', txt: 'Tích luỹ ở đáy: ' + bt };
+   if (wb?.ok && (!opt.wvol || (wv?.dry && wv?.back))) return { ...c, k: 'B2', txt: 'Tích luỹ ở đáy: ' + bt };
+   if (wb?.ok) return { ...c, k: '', txt: 'Tích luỹ ở đáy nhưng khối lượng tuần chưa đạt (' + bt + ')' };
    if (opt.bottom !== false) return { ...c, k: '', txt: (c.k === 'B' ? 'Tuần đang tăng, không phải tích luỹ đáy' : 'Chưa có nền tuần ở đáy') + (bt ? ' (' + bt + ')' : '') };
    return c };
  } else { const e10 = ema(C, 10), e30 = ema(C, 30); ctxAt = i => i < 4 ? null : mkCtx(C[i], e10[i], e30[i], e30[i - 4]) }
@@ -1886,6 +1891,7 @@ function tuyChecks(p, st) {
  const ctx = p?.ctx || st.ctxNow;
  return `<ul class="ck">
   ${ck(ctx ? !!ctx.k : null, `Bối cảnh khung ${st.htf || 'lớn'}: ${ctx ? ctx.txt : 'chưa đủ dữ liệu'}`)}
+  ${ctx?.wv ? ck(ctx.wv.dry && ctx.wv.back, `KL tuần: ${ctx.wv.dry ? 'đã có' : 'chưa có'} tuần cạn kiệt lực bán (thấp nhất ${(ctx.wv.mn * 100).toFixed(0)}% TB 52 tuần), 4 tuần gần đây ${(ctx.wv.l4 * 100).toFixed(0)}% TB 52 tuần${ctx.wv.back ? ' – cầu quay lại' : ' – chưa quay lại'}`) : ''}
   ${ck(p ? true : null, p ? `Giá được đẩy lên từ đáy +${(p.gain * 100).toFixed(0)}%, khối lượng tăng` : 'Giá được đẩy lên từ đáy 1–2 nhịp, khối lượng tăng')}
   ${ck(p ? true : null, p ? `${p.cs.length} nhịp điều chỉnh, biên độ giảm dần: ${p.cs.map(c => (c.dep * 100).toFixed(1) + '%').join(' → ')}` : 'Các nhịp điều chỉnh 1, 2, 3 có biên độ và khối lượng giảm dần')}
   ${ck(p ? true : null, p ? `Khối lượng nhịp 3 cạn kiệt: ${fv(p.v3)} = ${(p.v3 / p.vma3 * 100).toFixed(0)}% TB50` : 'Nhịp điều chỉnh cuối (3) cạn kiệt thanh khoản')}
@@ -1923,6 +1929,7 @@ function renderTuyenPanel() {
  ${sec('Tuỳ chọn')}<div style="padding:0 12px;display:grid;gap:6px;font-size:12.5px">
   <label><input type="checkbox" data-to="ctx" ${o.ctx ? 'checked' : ''}> Chỉ báo điểm mua khi bối cảnh khung tuần đạt</label>
   <label><input type="checkbox" data-to="bottom" ${o.bottom !== false ? 'checked' : ''}> Chỉ mua khi khung tuần tích luỹ ở đáy (đã giảm ≥${cur.t === 'vn' ? 35 : 50}% từ đỉnh, nền ≥10 tuần biên độ ≤${cur.t === 'vn' ? 30 : 45}%)</label>
+  <label><input type="checkbox" data-to="wvol" ${o.wvol ? 'checked' : ''}> Bắt buộc khối lượng tuần: đã cạn kiệt lực bán trong nền, rồi 4 tuần gần nhất khối lượng quay lại</label>
   <label><input type="checkbox" data-to="notify" ${o.notify ? 'checked' : ''}> Báo khi có điểm mua mới</label>
   <label>Mức tăng tối thiểu từ đáy trước khi tạo nền <input type="number" data-to="rise" value="${o.rise}" min="5" max="100" step="5" style="width:60px"> %</label>
  </div>`;

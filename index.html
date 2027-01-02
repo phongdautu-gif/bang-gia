@@ -1800,7 +1800,7 @@ function tuyCompute(hd, B = bars, opt = TUY.opt) {
     break;
    }
    if (bt > top && corr === 0) { top = bt; j7 = m; continue }
-   if (C[m] < O[m] || C[m] < C[m - 1]) corr++;
+   if (m < n - 1 && (C[m] < O[m] || C[m] < C[m - 1])) corr++; // nến đang chạy chưa tính là nến điều chỉnh đã đóng
    if (Lo[m] < lo4) { lo4 = Lo[m]; lo4i = m } v4s += V[m]; v4n++;
   }
   const pat = { cs, p3, low3, P0, bot, gain, j7, top, lo4: isFinite(lo4) ? lo4 : null, lo4i, corr, v3: c3.vol, vma3: vma[p3] };

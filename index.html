@@ -73,6 +73,12 @@ aside h3 .add{padding:0 6px;font-size:12px;color:var(--ac);font-weight:600}
 main{display:grid;grid-template-columns:50px minmax(0,1fr) 330px;min-height:0}
 #cw{position:relative;min-height:0}
 #chart{position:absolute;inset:0}
+#rpb .ibi{fill:currentColor;stroke:none}#rpb.on{color:var(--ac)}
+#rpl{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #2962ff;z-index:3;pointer-events:none}
+#rpbar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px 8px;background:var(--pn);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 20px #0005;font-size:12.5px;max-width:calc(100% - 16px)}
+#rpbar[hidden]{display:none}#rpbar button{padding:5px 9px}#rpbar .pri{min-width:38px}#rpbar select,#rpbar input{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:4px;padding:4px}#rpbar .rpi{color:var(--mut);white-space:nowrap}
+body.replay #cw{box-shadow:inset 0 0 0 2px #2962ff55}
+@media (max-width:700px){#rpbar{bottom:26px;gap:4px;padding:5px;flex-wrap:nowrap}#rpbar .rpt{display:none}#rpbar button{padding:5px 7px}#rpbar .rpi{font-size:11px}}
 #lg{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none;font-size:12px;line-height:1.6}
 #lg b{font-size:14px}
 #lg span{margin-inline-end:8px}
@@ -80,7 +86,7 @@ main{display:grid;grid-template-columns:50px minmax(0,1fr) 330px;min-height:0}
 aside{border-inline-start:1px solid var(--bd);background:var(--bg);overflow-y:auto}
 aside{display:flex;flex-direction:column}
 .tabs{display:flex;position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--bd)}
-.tabs button{flex:1;border-radius:0;padding:10px 2px;font-size:12.5px;border-bottom:2px solid transparent;color:var(--mut);font-weight:600}
+.tabs{overflow-x:auto;scrollbar-width:none;flex-shrink:0}.tabs button{flex:1 0 auto;white-space:nowrap;border-radius:0;padding:10px 4px;font-size:11.5px;border-bottom:2px solid transparent;color:var(--mut);font-weight:600}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--ac)}
 .pane{padding-bottom:16px}.pane[hidden]{display:none}
 .ih{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:10px 12px 0}.ih b{font-size:15px}.ih span{color:var(--mut);font-size:12px}
@@ -227,16 +233,17 @@ footer{border-top:1px solid var(--bd);padding:5px 10px;color:var(--mut);font-siz
  <span class="iw"><button id="ib" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" class="ibi"><path d="M2 17l5-6 4 3 7-9"/><path d="M14 5h4v4"/></svg>Các chỉ báo<b id="ibn"></b><svg viewBox="0 0 10 6" class="chev"><path d="M1 1l4 4 4-4"/></svg></button><div id="menu" hidden></div></span>
  <span class="sep"></span>
  <span class="aw"><button id="alb" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" class="ibi"><circle cx="10" cy="11" r="6"/><path d="M10 8v3l2 1.5M4 3.5L2.5 5M16 3.5L17.5 5"/></svg>Cảnh báo<b id="aln"></b></button><div id="alp" hidden></div></span>
+ <button id="rpb" title="Tua lại khung thời gian cũ (Bar Replay)"><svg viewBox="0 0 20 20" class="ibi"><path d="M10 5L4 10l6 5zM17 5l-6 5 6 5z"/></svg>Tua lại</button>
  <button id="fit" title="Về dữ liệu mới nhất">Mới nhất</button>
  <button id="theme" title="Đổi nền sáng/tối">Sáng/Tối</button>
  <span id="st"><span class="dot" id="dot"></span><span id="stt">Đang kết nối…</span></span>
 </header>
 <main>
  <nav id="tools" aria-label="Công cụ đo vẽ"></nav>
- <div id="cw"><canvas id="ovb"></canvas><div id="chart"></div><canvas id="ov"></canvas><div id="lg"></div><div id="sel" hidden></div><input id="ti" hidden placeholder="Nhập chữ, Enter để lưu" aria-label="Nội dung ghi chú"><div id="msg"></div></div>
+ <div id="cw"><canvas id="ovb"></canvas><div id="chart"></div><canvas id="ov"></canvas><div id="rpl" hidden></div><div id="rpbar" hidden></div><div id="lg"></div><div id="sel" hidden></div><input id="ti" hidden placeholder="Nhập chữ, Enter để lưu" aria-label="Nội dung ghi chú"><div id="msg"></div></div>
  <aside>
-  <div class="tabs" role="tablist"><button data-tab="wl">Danh mục</button><button data-tab="ov">Tổng quan</button><button data-tab="mf">Dòng tiền</button><button data-tab="ob">Sổ lệnh</button><button data-tab="ad">Alden</button></div>
-  <div class="pane" id="p_ov" hidden></div><div class="pane" id="p_mf" hidden></div><div class="pane" id="p_ob" hidden></div><div class="pane" id="p_ad" hidden></div>
+  <div class="tabs" role="tablist"><button data-tab="wl">Danh mục</button><button data-tab="ov">Tổng quan</button><button data-tab="mf">Dòng tiền</button><button data-tab="ob">Sổ lệnh</button><button data-tab="ad">Alden</button><button data-tab="ty">Tuyen</button></div>
+  <div class="pane" id="p_ov" hidden></div><div class="pane" id="p_mf" hidden></div><div class="pane" id="p_ob" hidden></div><div class="pane" id="p_ad" hidden></div><div class="pane" id="p_ty" hidden></div>
   <div class="pane" id="p_wl">
   <h3><span>CHỨNG KHOÁN VIỆT NAM</span><button class="add" data-add="stock">＋ Thêm mã</button></h3><div id="lvn"></div>
   <h3><span>TIỀN SỐ (USDT, 24h)</span><button class="add" data-add="crypto">＋ Thêm coin</button></h3><div id="lcx"></div>
@@ -278,8 +285,20 @@ const DEF = { vn: ['VNINDEX','VN30','HNX','UPCOM','FPT','HPG','VCB','SSI','MWG',
 const NAMES = { VNINDEX:'VN-Index', VN30:'VN30', HNX:'HNX-Index', UPCOM:'UPCoM', PAXGUSDT:'Vàng PAXG' };
 const TF = {
  '1m': { vn:'1', bn:'1m', days:5 }, '5m': { vn:'5', bn:'5m', days:30 }, '15m': { vn:'15', bn:'15m', days:60 },
- '1H': { vn:'60', bn:'1h', days:200 }, '4H': { vn:null, bn:'4h' }, '1D': { vn:'D', bn:'1d', days:365 * 6 }, '1W': { vn:'W', bn:'1w', days:365 * 20 }
+ '1H': { vn:'60', bn:'1h', days:200 }, '4H': { vn:null, bn:'4h' }, '1D': { vn:'D', bn:'1d', days:365 * 6 }, '1W': { vn:'W', bn:'1w', days:365 * 20 },
+ '1M': { vn:'M', bn:'1M', days:365 * 30, mo:1, n:'Nến 1 tháng' }, '2M': { vn:'2M', bn:'1M', days:365 * 30, mo:2, n:'Nến 2 tháng (T1–2, T3–4, …)' }
 };
+const isDay = k => /[DWM]$/.test(k); /* khung ngày trở lên; '1m' thường là phút */
+/* gộp nến ngày/tháng thành nến n tháng, tính từ tháng 1 hằng năm */
+function gopThang(a, n) {
+ const g = [];
+ for (const b of a) {
+  const d = new Date(b.time * 1000), m = d.getUTCMonth(), k = Date.UTC(d.getUTCFullYear(), m - m % n, 1) / 1000 + TZ, l = g[g.length - 1];
+  if (l && l.time === k) { l.high = Math.max(l.high, b.high); l.low = Math.min(l.low, b.low); l.close = b.close; l.volume += b.volume }
+  else g.push({ ...b, time: k });
+ }
+ return g;
+}
 /* ---------- thư viện chỉ báo ---------- */
 const nul = n => Array(n).fill(null);
 const sma = (a, n) => a.map((_, i) => { if (i < n - 1) return null; let s = 0; for (let j = i - n + 1; j <= i; j++) { if (a[j] == null) return null; s += a[j] } return s / n });
@@ -301,6 +320,7 @@ const Ln = (key, name, data, color, x = {}) => ({ key, name, data, color, type: 
 
 const IND = [
  { id:'alden', n:'Định vị Alden – mua / bán / cắt lỗ (xu hướng khung lớn → vào lệnh khung nhỏ)', g:0, d:1, p:{}, f:() => [] },
+ { id:'tuyen', n:'Tuyen – nền giá, điểm mua an toàn B / B2 (khung ngày, bối cảnh tuần)', g:0, d:1, p:{}, f:() => [] },
  { id:'vol', n:'Khối lượng', g:0, d:1, p:{ ma:20 }, f:(D, p) => [
   { key:'v', name:'KL', type:'hist', scale:'vol', vol:1, color:'#888', data: D.v.map((v, i) => ({ value:v, color: D.c[i] >= D.o[i] ? 'rgba(38,166,154,.45)' : 'rgba(239,83,80,.45)' })) },
   Ln('vm', 'MA KL ' + p.ma, sma(D.v, p.ma), '#ffb74d', { scale:'vol', w:1 }) ] },
@@ -337,7 +357,7 @@ const IND = [
   }
   return [Ln('s', 'Supertrend', o, UPC, { w:2, colors: col })] } },
  { id:'vwap', n:'VWAP', g:0, p:{}, f:D => {
-  const intra = !['1D', '1W'].includes(tf), key = t => intra ? Math.floor(t / 86400) : new Date(t * 1000).toISOString().slice(0, 7);
+  const intra = !isDay(tf), key = t => intra ? Math.floor(t / 86400) : new Date(t * 1000).toISOString().slice(0, TF[tf].mo ? 4 : 7);
   let pk, pv = 0, vv = 0; return [Ln('w', 'VWAP', D.t.map((t, i) => { const k = key(t); if (k !== pk) { pk = k; pv = vv = 0 } pv += (D.h[i] + D.l[i] + D.c[i]) / 3 * D.v[i]; vv += D.v[i]; return vv ? pv / vv : null }), '#e040fb', { w:2 })] } },
 
  { id:'vp', n:'Volume Profile – khối lượng theo vùng giá đang xem', g:0, d:1, p:{ rows:24, va:70, w:20 }, f:() => [] },
@@ -367,7 +387,7 @@ const IND = [
  { id:'lsma', n:'Hồi quy tuyến tính (LSMA)', g:0, p:{ n:25 }, f:(D, p) => [Ln('l', 'LSMA' + p.n, win(D.c, p.n, w => { const n = w.length, mx = (n - 1) / 2, my = w.reduce((a, b) => a + b, 0) / n; let sxy = 0, sxx = 0; w.forEach((y, x) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2 }); return my + sxy / sxx * (n - 1 - mx) }), '#ea80fc', { w:2 })] },
  { id:'env', n:'Envelope – dải bao', g:0, p:{ n:20, k:5 }, f:(D, p) => { const m = sma(D.c, p.n); return [Ln('u', 'Env trên', m.map(v => v == null ? null : v * (1 + p.k / 100)), '#8d6e63', { w:1 }), Ln('m', 'Env giữa', m, '#8d6e63', { w:1, style:2 }), Ln('l', 'Env dưới', m.map(v => v == null ? null : v * (1 - p.k / 100)), '#8d6e63', { w:1 })] } },
  { id:'piv', n:'Pivot Points – điểm xoay chuẩn', g:0, p:{}, f:D => {
-  const intra = !['1D', '1W'].includes(tf), key = t => { const d = new Date(t * 1000).toISOString(); return intra ? d.slice(0, 10) : tf === '1D' ? d.slice(0, 7) : d.slice(0, 4) };
+  const intra = !isDay(tf), key = t => { const d = new Date(t * 1000).toISOString(); return intra ? d.slice(0, 10) : tf === '1D' ? d.slice(0, 7) : d.slice(0, 4) };
   const n = D.c.length, out = { P: nul(n), R1: nul(n), S1: nul(n), R2: nul(n), S2: nul(n), R3: nul(n), S3: nul(n) }; let pk, cur0 = null, prev = null;
   for (let i = 0; i < n; i++) { const k = key(D.t[i]); if (k !== pk) { prev = cur0; cur0 = { h: D.h[i], l: D.l[i], c: D.c[i] }; pk = k } else { cur0.h = Math.max(cur0.h, D.h[i]); cur0.l = Math.min(cur0.l, D.l[i]); cur0.c = D.c[i] }
    if (prev) { const P = (prev.h + prev.l + prev.c) / 3, r = prev.h - prev.l; Object.assign(out, {}); out.P[i] = P; out.R1[i] = 2 * P - prev.l; out.S1[i] = 2 * P - prev.h; out.R2[i] = P + r; out.S2[i] = P - r; out.R3[i] = prev.h + 2 * (P - prev.l); out.S3[i] = prev.l - 2 * (prev.h - P) } }
@@ -383,14 +403,14 @@ const IND = [
  { id:'dpo', n:'DPO – dao động loại xu hướng', g:1, p:{ n:20 }, lv:[0], f:(D, p) => { const m = sma(D.c, p.n), sh = Math.floor(p.n / 2) + 1; return [Ln('d', 'DPO ' + p.n, D.c.map((c, i) => m[i] == null || i < sh ? null : D.c[i - sh] - m[i]), '#26a69a')] } },
  { id:'bbw', n:'Bollinger Band Width – độ rộng dải', g:1, p:{ n:20, k:2 }, f:(D, p) => { const m = sma(D.c, p.n), d = sd(D.c, p.n); return [Ln('w', 'BBW', zip((m, d) => m ? 2 * p.k * d / m * 100 : null, m, d), '#7e57c2')] } },
  { id:'bbp', n:'Bollinger %B', g:1, p:{ n:20, k:2 }, lv:[1, 0], f:(D, p) => { const m = sma(D.c, p.n), d = sd(D.c, p.n); return [Ln('b', '%B', zip((c, m, d) => d ? (c - (m - p.k * d)) / (2 * p.k * d) : .5, D.c, m, d), '#5c6bc0')] } },
- { id:'hv', n:'Biến động lịch sử (HV)', g:1, p:{ n:20 }, f:(D, p) => { const r = D.c.map((c, i) => i ? Math.log(c / D.c[i - 1]) : null), yr = cur.t === 'cx' ? 365 : 252; return [Ln('h', 'HV ' + p.n + ' %/năm', sd(r, p.n).map(v => v == null ? null : v * Math.sqrt(['1D', '1W'].includes(tf) ? (tf === '1W' ? 52 : yr) : yr) * 100), '#ff7043')] } },
+ { id:'hv', n:'Biến động lịch sử (HV)', g:1, p:{ n:20 }, f:(D, p) => { const r = D.c.map((c, i) => i ? Math.log(c / D.c[i - 1]) : null), yr = cur.t === 'cx' ? 365 : 252; return [Ln('h', 'HV ' + p.n + ' %/năm', sd(r, p.n).map(v => v == null ? null : v * Math.sqrt(TF[tf].mo ? 12 / TF[tf].mo : tf === '1W' ? 52 : yr) * 100), '#ff7043')] } },
  { id:'chop', n:'Choppiness Index – đo đi ngang', g:1, p:{ n:14 }, lv:[61.8, 38.2], f:(D, p) => { const tr = trOf(D), s = win(tr, p.n, w => w.reduce((a, b) => a + b, 0)); return [Ln('c', 'CHOP ' + p.n, zip((s, H, L) => H > L ? 100 * Math.log10(s / (H - L)) / Math.log10(p.n) : null, s, hh(D.h, p.n), ll(D.l, p.n)), '#8d6e63')] } },
  { id:'cmf', n:'CMF – dòng tiền Chaikin', g:1, p:{ n:20 }, lv:[0], f:(D, p) => { const mfv = D.c.map((c, i) => D.h[i] > D.l[i] ? ((c - D.l[i]) - (D.h[i] - c)) / (D.h[i] - D.l[i]) * D.v[i] : 0), S2 = a => win(a, p.n, w => w.reduce((x, y) => x + y, 0)); return [Ln('c', 'CMF ' + p.n, zip((a, b) => b ? a / b : 0, S2(mfv), S2(D.v)), '#26a69a')] } },
  { id:'ad', n:'A/D – tích luỹ/phân phối', g:1, p:{}, f:D => { let s = 0; return [Ln('a', 'A/D', D.c.map((c, i) => s += D.h[i] > D.l[i] ? ((c - D.l[i]) - (D.h[i] - c)) / (D.h[i] - D.l[i]) * D.v[i] : 0), '#42a5f5')] } },
  { id:'vo', n:'Volume Oscillator – dao động khối lượng', g:1, p:{ f:5, s:10 }, lv:[0], f:(D, p) => [Ln('v', 'VO %', zip((a, b) => b ? (a - b) / b * 100 : 0, ema(D.v, p.f), ema(D.v, p.s)), '#ffa726')] },
  { id:'efi', n:'Elder Force Index – chỉ số lực', g:1, p:{ n:13 }, lv:[0], f:(D, p) => [Ln('f', 'EFI ' + p.n, ema(D.c.map((c, i) => i ? (c - D.c[i - 1]) * D.v[i] : null), p.n), '#ef5350')] },
 ];
-const CAT = { alden:'tr', sma:'tr', ema:'tr', wma:'tr', hma:'tr', dema:'tr', tema:'tr', vwma:'tr', lsma:'tr', ich:'tr', sar:'tr', st:'tr', adx:'tr', aroon:'tr', piv:'tr', env:'tr', dpo:'tr',
+const CAT = { tuyen:'tr', alden:'tr', sma:'tr', ema:'tr', wma:'tr', hma:'tr', dema:'tr', tema:'tr', vwma:'tr', lsma:'tr', ich:'tr', sar:'tr', st:'tr', adx:'tr', aroon:'tr', piv:'tr', env:'tr', dpo:'tr',
  rsi:'mo', macd:'mo', sto:'mo', srsi:'mo', cci:'mo', wr:'mo', roc:'mo', mom:'mo', ao:'mo', trix:'mo', uo:'mo', elder:'mo',
  bb:'vt', kc:'vt', dc:'vt', atr:'vt', bbw:'vt', bbp:'vt', hv:'vt', chop:'vt',
  vol:'vl', vp:'vl', vwap:'vl', obv:'vl', mfi:'vl', cmf:'vl', ad:'vl', vo:'vl', efi:'vl' };
@@ -402,6 +422,7 @@ const defState = () => Object.fromEntries(IND.map(x => [x.id, { on: !!x.d, p: { 
 let wl = load('wl', DEF), cur = load('cur', { s:'VNINDEX', t:'vn' }), tf = load('tf', '1D');
 let ind = { ...defState(), ...load('ind2', {}) }, lines = load('lines', {});
 if (!('n4' in (ind.ema?.p || {}))) { ind.ema = { on: true, p: { n1:20, n2:50, n3:100, n4:200 } }; if (ind.sma) ind.sma.on = false }
+if (!load('tuymig', false)) { ind.tuyen = { on: true, p: {} }; save('tuymig', true) }
 if (!load('aldmig', false)) { ind.alden = { on: true, p: {} }; save('aldmig', true) }
 if (!load('vpmig', false)) { ind.vp = { on: true, p: { rows: 24, va: 70, w: 25 } }; save('vpmig', true) }
 if (!load('vpmig3', false)) { if (ind.vp?.p && ind.vp.p.w > 20) ind.vp.p.w = 20; save('vpmig3', true); save('ind2', ind) }
@@ -422,7 +443,7 @@ const label = s => NAMES[s] || s.replace(/USDT$/, '/USDT');
 /* ---------- nguồn dữ liệu ---------- */
 async function vnBars(sym, res, days) {
  const to = Math.floor(Date.now() / 1000) + 86400, from = to - days * 86400;
- const r = await fetch(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=${res === 'W' ? 'D' : res}&symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}`);
+ const r = await fetch(`https://dchart-api.vndirect.com.vn/dchart/history?resolution=${/[WM]$/.test(res) ? 'D' : res}&symbol=${encodeURIComponent(sym)}&from=${from}&to=${to}`);
  if (!r.ok) throw new Error('VNDirect ' + r.status);
  const j = await r.json(); if (!j.t) return [];
  let out = j.t.map((t, i) => ({ time: t + TZ, open: +j.o[i], high: +j.h[i], low: +j.l[i], close: +j.c[i], volume: +j.v[i] }));
@@ -436,6 +457,7 @@ async function vnBars(sym, res, days) {
   }
   out = g;
  }
+ if (/M$/.test(res)) out = gopThang(out, parseInt(res) || 1);
  return out;
 }
 const BN = ['https://data-api.binance.vision', 'https://api.binance.com', 'https://api1.binance.com'];
@@ -494,7 +516,7 @@ function mkSeries(s, pane) {
 function build() {
  if (chart) chart.remove();
  S = { ind: {} };
- const intra = !['1D', '1W'].includes(tf);
+ const intra = !isDay(tf);
  chart = L.createChart($('#chart'), { autoSize: true, ...chartColors(), crosshair: { mode: 0 },
   timeScale: { ...chartColors().timeScale, timeVisible: intra, secondsVisible: false, rightOffset: 6 },
   localization: { priceFormatter: p => Math.abs(p) >= 1e6 ? (p < 0 ? '−' : '') + fv(Math.abs(p)) : fmt(p) } });
@@ -512,14 +534,16 @@ function build() {
  const ps = chart.panes(); ps.forEach((q, i) => q.setStretchFactor(i ? 1 : Math.max(2.5, 4 - ps.length * .3)));
  S.lines = []; refreshAlertLines();
  chart.subscribeCrosshairMove(prm => legend(prm.time ? bars.find(b => b.time === prm.time) : null, prm.seriesData));
+ chart.subscribeCrosshairMove(prm => { if (RP.pick) { const l = $('#rpl'); if (prm.point) { l.hidden = false; l.style.left = prm.point.x + 'px' } } });
  chart.subscribeClick(prm => {
+  if (RP.pick && prm.time != null) return rpStart(prm.time);
   if (!drawMode || !prm.point) return;
   const pr = S.c.coordinateToPrice(prm.point.y); if (pr == null) return;
   const v = +(+pr).toFixed(prec(pr));
   setDraw(false); const pxNow = lastPx[cur.s] ?? bars[bars.length - 1]?.close; createAlert({ src: 'price', op: pxNow != null ? (v > pxNow ? 'up' : 'down') : 'cross', v });
  });
  S.specs = all;
- legend(null); applyCross(); applyHideInd(); ALD.last = 0; aldenRun(true);
+ legend(null); applyCross(); applyHideInd(); ALD.last = 0; aldenRun(true); TUY.last = 0; tuyenRun(true);
 }
 function addLine(v) { return S.c.createPriceLine({ price: v, color: '#f7a21b', lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: 'Cảnh báo' }) }
 function legend(b, sd) {
@@ -537,14 +561,15 @@ function legend(b, sd) {
  }).join('') + '</div>';
  $('#lg').innerHTML = h;
 }
-function applyBar(b) {
+function applyBar(b) { if (RP.on) return rpLive(b); applyBarCore(b) }
+function applyBarCore(b, replay) {
  const l = bars[bars.length - 1];
  if (l && b.time < l.time) return;
  if (l && b.time === l.time) bars[bars.length - 1] = b; else bars.push(b);
  S.c.update(b);
  S.specs = calcAll();
  for (const { x, specs } of S.specs) for (const s of specs) { const se = S.ind[x.id + ':' + s.key], p = s.pts[s.pts.length - 1]; s.se = se; if (se && p) try { se.update(p) } catch (e) {} }
- legend(null); onPrice(cur.s, b.close); aldenRun();
+ legend(null); if (!replay) onPrice(cur.s, b.close); aldenRun(); tuyenRun();
 }
 
 /* ---------- bảng chọn chỉ báo ---------- */
@@ -562,7 +587,7 @@ function openMenu(v) { const m = $('#menu'); m.hidden = !v; $('#ib').setAttribut
 function setInd(id, on) { ind[id].on = on; save('ind2', ind); countInd(); const c = document.querySelector(`[data-ic="${id}"]`); if (c) c.checked = on; build() }
 /* ---------- tải mã đang xem ---------- */
 async function loadChart() {
- const my = ++gen;
+ const my = ++gen, rpT = RP.on ? RP.full[RP.k].time : null; rpReset();
  wsChart?.close(); wsChart = null; clearTimeout(vnChartTimer);
  renderTop(); renderList(); renderLines(); if (I.s !== cur.s) loadInfo();
  msg('Đang tải dữ liệu ' + label(cur.s) + '…');
@@ -570,10 +595,14 @@ async function loadChart() {
   const t = TF[tf];
   const data = cur.t === 'vn' ? await vnBars(cur.s, t.vn, t.days) : await bnBars(cur.s, t.bn);
   if (my !== gen) return;
-  bars = data;
+  const raw = data; bars = t.mo === 2 && cur.t === 'cx' ? gopThang(raw, 2) : data;
   if (!bars.length) { msg('Không có dữ liệu cho ' + label(cur.s) + ' ở khung ' + tf); build(); return }
-  msg(''); build();
-  if (cur.t === 'cx') wsChart = openWS([`${cur.s.toLowerCase()}@kline_${t.bn}`], d => { const k = d.k; if (k && my === gen) applyBar({ time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v }) }, 'chart');
+  msg(''); build(); if (rpT != null) rpStart(rpT);
+  if (cur.t === 'cx') wsChart = openWS([`${cur.s.toLowerCase()}@kline_${t.bn}`], d => { const k = d.k; if (!k || my !== gen) return;
+   const b = { time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
+   if (t.mo !== 2) return applyBar(b);
+   const l = raw[raw.length - 1]; if (b.time < l.time) return; if (b.time === l.time) raw[raw.length - 1] = b; else raw.push(b);
+   applyBar(gopThang(raw.slice(-2), 2).pop()) }, 'chart');
   else vnPollChart(my);
  } catch (e) {
   if (my === gen) msg('Không tải được dữ liệu (' + e.message + '). Kiểm tra kết nối mạng rồi bấm lại mã.');
@@ -584,7 +613,7 @@ async function vnPollChart(my) {
  const live = inSession();
  setLive('chart', live);
  if (live) {
-  try { const t = TF[tf], nb = await vnBars(cur.s, t.vn, tf === '1W' ? 14 : ['1D'].includes(tf) ? 5 : 2); if (my === gen) nb.forEach(applyBar); stamp() } catch (e) {}
+  try { const t = TF[tf], nb = await vnBars(cur.s, t.vn, t.mo ? t.mo * 31 + 5 : tf === '1W' ? 14 : ['1D'].includes(tf) ? 5 : 2); if (my === gen) (t.mo ? nb.slice(-1) : nb).forEach(applyBar); stamp() } catch (e) {}
  }
  vnChartTimer = setTimeout(() => vnPollChart(my), live ? 5000 : 60000);
 }
@@ -641,7 +670,7 @@ function toast(t, ms = 4000) { const T = $('#toast'); while (T.children.length >
 /* ---------- thanh công cụ ---------- */
 function renderTop() {
  $('#sym').textContent = label(cur.s);
- $('#tfs').innerHTML = Object.keys(TF).map(k => `<button data-tf="${k}" class="${k === tf ? 'on' : ''}" ${cur.t === 'vn' && !TF[k].vn ? 'disabled title="Không có khung này cho CK Việt Nam"' : ''}>${k}</button>`).join('');
+ $('#tfs').innerHTML = Object.keys(TF).map(k => `<button data-tf="${k}" class="${k === tf ? 'on' : ''}" ${cur.t === 'vn' && !TF[k].vn ? 'disabled title="Không có khung này cho CK Việt Nam"' : TF[k].n ? `title="${TF[k].n}"` : ''}>${k}</button>`).join('');
 }
 const live = {};
 function setLive(tag, v) {
@@ -897,7 +926,7 @@ function redraw() {
  if (chart && S.c && bars.length) drawVP(xb);
  if (!chart || !S.c || !bars.length) return;
  const { width: W, height: H } = chart.paneSize(0); x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
- drawAlden(x, W, H);
+ drawAlden(x, W, H); drawTuyen(x, W, H);
  const list = hideDr ? [] : dl().map((d, i) => [d, i]); if (wip) list.push([wip, -1]);
  for (const [d, i] of list) { if (d.type === 'zoomr') { x.fillStyle = 'rgba(41,98,255,.12)'; x.strokeStyle = '#2962ff'; x.lineWidth = 1; x.fillRect(d.a[0], 0, d.b[0] - d.a[0], H); x.strokeRect(d.a[0], 0, d.b[0] - d.a[0], H); continue } const g = geom(d, W, H); if (!g) continue; paint(x, g, d, i === sel || i === -1); G.push([i, g]) }
  x.restore();
@@ -907,7 +936,7 @@ function redraw() {
  requestAnimationFrame(loop);
  if (!chart || !S.c) return;
  const r = chart.timeScale().getVisibleLogicalRange(), ps = chart.paneSize(0), cr = cv.getBoundingClientRect();
- const s = [r?.from, r?.to, ps.width, ps.height, cr.width, cr.height, S.c.priceToCoordinate(1), S.c.priceToCoordinate(1000), dirty, bars.length, bars[bars.length - 1]?.close, bars[bars.length - 1]?.volume, cur.s, theme, ind.vp?.on, JSON.stringify(ind.vp?.p), hideInd, ALD.rev].join();
+ const s = [r?.from, r?.to, ps.width, ps.height, cr.width, cr.height, S.c.priceToCoordinate(1), S.c.priceToCoordinate(1000), dirty, bars.length, bars[bars.length - 1]?.close, bars[bars.length - 1]?.volume, cur.s, theme, ind.vp?.on, JSON.stringify(ind.vp?.p), hideInd, ALD.rev, TUY.rev].join();
  if (s !== sig) { sig = s; redraw() }
 })();
 function hit(px, py) {
@@ -1131,6 +1160,7 @@ function evalAlerts(sym) {
  }
 }
 function fireAlert(a) {
+ if (RP.on && a.src === 'alden') return;
  a.lastFire = Date.now(); a.hits = (a.hits || 0) + 1; if (a.once) a.on = false;
  const msg = adesc(a) + (a.note ? ' · ' + a.note : ''), px = lastPx[a.sym];
  alog.unshift({ at: Date.now(), sym: a.sym, t: a.t, msg, px }); if (alog.length > 100) alog.length = 100;
@@ -1354,6 +1384,7 @@ function renderInfo() {
  document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'p_' + tab);
  if (tab === 'wl') return;
  if (tab === 'ad') return renderAldenPanel();
+ if (tab === 'ty') return renderTuyenPanel();
  const el = $('#p_' + tab); if (I.s !== cur.s) return;
  let h = `<div class="ih"><b>${esc(label(I.s))}</b><span>${I.t === 'vn' ? (I.idx ? 'Chỉ số' : 'Cổ phiếu') : 'Tiền số · Binance'}</span></div>`;
  try { h += I.t === 'vn' ? (tab === 'ov' ? vnOverview() : tab === 'mf' ? vnFlow() : vnBook()) : (tab === 'ov' ? cxOverview() : tab === 'mf' ? cxFlow() : cxBook()) }
@@ -1674,11 +1705,12 @@ function aldCompute(hd, P = aldParams(), B = bars, short = P.short, tfx = tf) {
  return { trades, open: trades.find(t => t.exitI == null) || null, cand, rej, zone, ht, htfName, lastA, now: { c: C[L], e34: e34[L], e89: e89[L], rsi: rl[L], tr: tr(C[L], e34[L], e89[L]), atr: atr[L] }, stats: { n: done.length, win: wins.length, sumR, avgR: done.length ? sumR / done.length : 0 }, lastLoss2: done.slice(-2).length === 2 && done.slice(-2).every(t => t.res < 0) };
 }
 async function aldenRun(force) {
+ if (TF[tf].mo) { ALD.st = null; ALD.rev++; S.mk?.setMarkers([]); if (tab === 'ad') renderAldenPanel(); return }
  if (!ind.alden?.on || !bars.length || ALD.busy) { if (!ind.alden?.on) { ALD.st = null; ALD.rev++; S.mk?.setMarkers([]) } return }
  if (!force && Date.now() - ALD.last < 3000) return;
  ALD.busy = true; ALD.last = Date.now();
  try {
-  const sym = cur.s, hd = await aldHTF(); if (sym !== cur.s) return;
+  const sym = cur.s, hd = await aldHTF(); if (sym !== cur.s || TF[tf].mo) return;
   const st = aldCompute(hd); ALD.st = st; ALD.rev++;
   if (!st) return;
   aldTradeWatch(st, sym); aldAuto();
@@ -1712,6 +1744,270 @@ function drawAlden(x, W, H) {
  }
  x.globalAlpha = 1;
 }
+/* ---------- Tuyen: nền giá – điểm mua an toàn B / B2 (khung ngày, bối cảnh tuần) ---------- */
+const TUY = { st: null, rev: 0, seen: {}, busy: false, last: 0, scan: null, opt: load('tuyopt', { ctx: true, notify: true, rise: 15 }) };
+const avgV = (V, a, b) => { let s = 0, c = 0; for (let i = Math.max(0, a); i <= b; i++) { s += V[i]; c++ } return c ? s / c : 0 };
+window.TUY = TUY; // cho bộ kiểm tra đọc trạng thái
+function tuyCompute(hd, B = bars, opt = TUY.opt) {
+ const n = B.length; if (n < 80) return null;
+ const O = B.map(b => b.open), H = B.map(b => b.high), Lo = B.map(b => b.low), C = B.map(b => b.close), V = B.map(b => b.volume), T = B.map(b => b.time);
+ const atr = rma(trOf({ h: H, l: Lo, c: C }), 14), vma = sma(V, 50), K = 2, rise = (opt.rise || 15) / 100;
+ // bối cảnh khung tuần: B = xu hướng tăng tiếp diễn, B2 = giai đoạn 1 gom hàng (MA30 tuần đi ngang)
+ let ctxAt;
+ const mkCtx = (c, e10, e30, e30p) => { if (e30 == null || e30p == null) return null; const sl = e30 / e30p - 1;
+  if (c > e30 && e10 > e30 && sl >= 0) return { k: 'B', c, e10, e30, sl, txt: 'Tăng – giai đoạn tiếp diễn' };
+  if (sl > -.02 && c > e30 * .9) return { k: 'B2', c, e10, e30, sl, txt: 'Tích luỹ – giai đoạn 1 (gom hàng)' };
+  return { k: '', c, e10, e30, sl, txt: 'Giảm – không phải bối cảnh mua' } };
+ if (hd && hd.b.length > 34) {
+  const hb = hd.b, hc = hb.map(b => b.close), w10 = ema(hc, 10), w30 = ema(hc, 30), dur = hb[hb.length - 1].time - hb[hb.length - 2].time, ld = T[n - 1] - T[n - 2];
+  let j = -1; const map = T.map(t => { while (j + 1 < hb.length && hb[j + 1].time + dur <= t + ld) j++; return j });
+  ctxAt = i => { const k = map[i]; return k < 4 ? null : mkCtx(hc[k], w10[k], w30[k], w30[k - 4]) };
+ } else { const e10 = ema(C, 10), e30 = ema(C, 30); ctxAt = i => i < 4 ? null : mkCtx(C[i], e10[i], e30[i], e30[i - 4]) }
+ const pv = pivots(H, Lo, K, n - 1);
+ const allP = [...pv.hi.map(i => ({ i, h: 1, v: H[i] })), ...pv.lo.map(i => ({ i, h: 0, v: Lo[i] }))].sort((a, b) => a.i - b.i || b.h - a.h);
+ const zz = upto => { const o = []; for (const p of allP) { if (p.i > upto) break; const l = o[o.length - 1]; if (l && l.h === p.h) { if (p.h ? p.v > l.v : p.v < l.v) o[o.length - 1] = p } else o.push(p) } return o };
+ const res = [], seenSig = new Set(); let live = null;
+ for (const p3 of pv.lo) {
+  if (p3 < 60) continue;
+  const z = zz(p3), lz = z[z.length - 1]; if (!lz || lz.i !== p3 || lz.h) continue;
+  // các nhịp điều chỉnh 1, 2, 3 (đếm ngược từ nhịp cuối): biên độ và khối lượng giảm dần
+  const cs = [];
+  for (let q = z.length - 1; q >= 1 && cs.length < 3; q -= 2) {
+   const lo = z[q], hi = z[q - 1]; if (!hi.h || lo.h) break;
+   const c = { hi: hi.i, lo: lo.i, dep: (hi.v - lo.v) / hi.v, vol: avgV(V, hi.i + 1, lo.i) };
+   if (c.dep * hi.v < .5 * (atr[lo.i] || 0)) break;
+   if (cs.length) { const nx = cs[0]; if (!(c.dep > nx.dep * 1.05 && c.vol > nx.vol * .95)) break }
+   cs.unshift(c);
+  }
+  if (cs.length < 2) continue;
+  const P0 = cs[0].hi, c3 = cs[cs.length - 1], low3 = Lo[p3];
+  if (cs.some(c => H[c.hi] > H[P0] * 1.02) || p3 - P0 < 8 || p3 - P0 > 250) continue;
+  // giá được đẩy lên từ đáy 1–2 nhịp với khối lượng tăng
+  let bot = P0; for (let i = Math.max(0, P0 - 120); i < P0; i++) if (Lo[i] < Lo[bot]) bot = i;
+  const gain = H[P0] / Lo[bot] - 1, vUp = avgV(V, bot, P0), vPre = avgV(V, bot - 40, bot - 1);
+  const okRise = gain >= rise, okRiseV = bot >= 20 ? vUp >= vPre * 1.1 : true;
+  const okDry = c3.vol <= .85 * (vma[p3] || Infinity);
+  if (!okRise || !okRiseV || !okDry) continue;
+  const tol = .1 * (atr[p3] || 0);
+  let top = -Infinity, j7 = -1, corr = 0, lo4 = Infinity, lo4i = -1, v4s = 0, v4n = 0, out = null, end = Math.min(n - 1, p3 + 60);
+  for (let m = p3 + 1; m <= end; m++) {
+   if (Lo[m] < low3 - tol) { out = { bad: m, why: 'Thủng đáy nhịp 3' }; break }
+   const bt = Math.max(O[m], C[m]);
+   if (corr > 0 && C[m] > top) {
+    const vol9 = avgV(V, p3 + 1, j7), vol4 = v4n ? v4s / v4n : 0, ctx = ctxAt(m);
+    const ck = { vol9: vol9 > c3.vol * 1.1, vol4: vol4 < vol9, lo4: lo4 >= low3 - tol, ctx: !!ctx?.k };
+    out = { m, vol9, vol4, ctx, ck, ok: ck.vol9 && ck.vol4 && ck.lo4 && (ck.ctx || !opt.ctx) };
+    break;
+   }
+   if (bt > top && corr === 0) { top = bt; j7 = m; continue }
+   if (C[m] < O[m] || C[m] < C[m - 1]) corr++;
+   if (Lo[m] < lo4) { lo4 = Lo[m]; lo4i = m } v4s += V[m]; v4n++;
+  }
+  const pat = { cs, p3, low3, P0, bot, gain, j7, top, lo4: isFinite(lo4) ? lo4 : null, lo4i, corr, v3: c3.vol, vma3: vma[p3] };
+  if (out?.m != null) {
+   if (!out.ok || seenSig.has(out.m)) continue; seenSig.add(out.m);
+   const i = out.m, entry = C[i], sl = Math.min(lo4, Lo[i]) - .1 * (atr[i] || 0), R = entry - sl; if (R <= 0) continue;
+   res.push({ ...pat, ...out, i, t: T[i], kind: out.ctx?.k || 'B', entry, sl, tp1: entry + 2 * R, tp2: entry + 3 * R, closed: i < n - 1 });
+  } else if (!out && end === n - 1 && corr > 0 && p3 + K <= n - 1) {
+   const vol9 = avgV(V, p3 + 1, j7), vol4 = v4s / v4n, ctx = ctxAt(n - 1);
+   const cand = { ...pat, vol9, vol4, ctx, ck: { vol9: vol9 > c3.vol * 1.1, vol4: vol4 < vol9, lo4: lo4 >= low3 - tol, ctx: !!ctx?.k } };
+   if (cand.ck.vol9 && (!live || p3 > live.p3)) live = cand;
+  }
+ }
+ res.sort((a, b) => a.i - b.i);
+ // kết quả lịch sử: SL dưới đáy nhịp 4, chốt nửa ở 2R rồi dời SL về hoà vốn, phần còn lại 3R
+ const sigs = res.filter(s => s.closed); let busyTo = -1; const trades = [];
+ for (const s of sigs) {
+  if (s.i <= busyTo) { s.skip = true; continue }
+  let sl = s.sl, half = false; const R = s.entry - s.sl;
+  for (let k = s.i + 1; k < n - 1; k++) {
+   if (Lo[k] <= sl) { s.exitI = k; s.res = half ? 1 : -1; s.status = half ? '2R rồi hoà vốn' : 'Dính SL'; break }
+   if (!half && H[k] >= s.tp1) { half = true; sl = s.entry }
+   if (half && H[k] >= s.tp2) { s.exitI = k; s.res = 2.5; s.status = 'Chạm 3R'; break }
+  }
+  if (s.exitI == null) s.status = half ? 'Đang chạy (đã chốt nửa 2R)' : 'Đang chạy';
+  busyTo = s.exitI ?? n; trades.push(s);
+ }
+ const done = trades.filter(t => t.exitI != null), sumR = done.reduce((a, t) => a + t.res, 0);
+ const cand = res.find(s => !s.closed) || null;
+ return { sigs: trades, cand, live: cand ? null : live, ctxNow: ctxAt(n - 1), htf: hd ? hd.h : null, stats: { n: done.length, win: done.filter(t => t.res > 0).length, sumR, avgR: done.length ? sumR / done.length : 0 } };
+}
+async function tuyenRun(force) {
+ if (!ind.tuyen?.on || !bars.length || TUY.busy) { if (!ind.tuyen?.on && TUY.st) { TUY.st = null; TUY.rev++ } return }
+ if (!force && Date.now() - TUY.last < 3000) return;
+ TUY.busy = true; TUY.last = Date.now();
+ try {
+  const sym = cur.s, hd = await aldHTF(); if (sym !== cur.s) return;
+  const st = tuyCompute(hd); if (st) { st.sym = sym; st.tf = tf } TUY.st = st; TUY.rev++;
+  if (!st) return;
+  const key = sym + '|' + tf, lt = st.sigs[st.sigs.length - 1];
+  if (TUY.seen[key] === undefined) TUY.seen[key] = lt ? lt.t : 0;
+  else if (lt && lt.t > TUY.seen[key]) { TUY.seen[key] = lt.t; if (TUY.opt.notify) fireAlert({ id: 'tuy', sym, t: cur.t, src: 'alden', msg: `Tuyen: điểm mua ${lt.kind} (${tf}) – nến đóng ${fmt(lt.entry)} vượt đỉnh 7 ${fmt(lt.top)}, SL ${fmt(lt.sl)}`, once: false }) }
+  if (tab === 'ty') renderTuyenPanel();
+ } finally { TUY.busy = false }
+}
+function drawTuyen(x, W, H) {
+ const st = TUY.st; if (!st || !ind.tuyen?.on || hideInd || st.sym !== cur.s || st.tf !== tf) return;
+ const Y = v => S.c.priceToCoordinate(v), X = i => l2x(i), OR = '#ff9800', f = s => `${s}px -apple-system,Segoe UI,Roboto,sans-serif`;
+ const tag = (i, y, s, c, below) => { const px = X(i), py = Y(y); if (px == null || py == null || px < -20 || px > W + 20) return; const yy = py + (below ? 14 : -14);
+  x.beginPath(); x.arc(px, yy, 8, 0, 7); x.fillStyle = c; x.fill(); x.fillStyle = '#fff'; x.font = '700 ' + f(10); x.textAlign = 'center'; x.fillText(s, px, yy + 3.5); x.textAlign = 'start' };
+ // điểm mua lịch sử
+ for (const s of st.sigs.concat(st.cand ? [st.cand] : [])) {
+  if (!bars[s.i]) continue; const px = X(s.i), py = Y(bars[s.i].low); if (px == null || py == null || px < -20 || px > W + 20) continue;
+  x.fillStyle = s === st.cand ? '#f7c548' : UPC; x.beginPath(); x.moveTo(px, py + 6); x.lineTo(px - 6, py + 16); x.lineTo(px + 6, py + 16); x.fill();
+  x.font = '700 ' + f(11); x.textAlign = 'center'; x.fillText(s.kind, px, py + 30); x.textAlign = 'start';
+ }
+ // nền giá mới nhất: đánh số 1-2-3, 9, đỉnh 7, nhịp 4
+ const p = st.cand || st.live || st.sigs[st.sigs.length - 1]; if (!p || bars.length - 1 - (p.i ?? p.p3) > 120 || !bars[p.j7] || !bars[p.bot]) return;
+ const nums = p.cs.length === 3 ? ['1', '2', '3'] : ['1', '3'];
+ p.cs.forEach((c, k) => tag(c.lo, bars[c.lo].low, nums[k], OR, true));
+ tag(p.bot, bars[p.bot].low, 'Đáy', '#787b86', true);
+ if (p.j7 >= 0) tag(p.j7, bars[p.j7].high, '9', '#2962ff', false);
+ if (p.lo4i >= 0) tag(p.lo4i, p.lo4, '4', '#ab47bc', true);
+ const x0 = X(p.j7), x1 = p.i != null ? X(p.i) : W, y7 = Y(p.top), y3 = Y(p.low3);
+ if (x0 != null && y7 != null) { x.strokeStyle = OR; x.lineWidth = 1.5; x.beginPath(); x.moveTo(x0, y7); x.lineTo(x1 ?? W, y7); x.stroke();
+  x.font = '600 ' + f(11); x.fillStyle = OR; x.fillText(`7 · đỉnh thân nến ${fmt(p.top)}${p.i == null ? ' – chờ nến ngày đóng trên' : ''}`, x0 + 4, y7 - 5) }
+ if (x0 != null && y3 != null) { x.setLineDash([4, 4]); x.strokeStyle = '#787b86'; x.lineWidth = 1; x.beginPath(); x.moveTo(X(p.p3) ?? x0, y3); x.lineTo(x1 ?? W, y3); x.stroke(); x.setLineDash([]);
+  x.font = f(10.5); x.fillStyle = '#787b86'; x.fillText(`đáy nhịp 3 ${fmt(p.low3)} – nhịp 4 không được thủng`, (X(p.p3) ?? x0) + 4, y3 + 13) }
+}
+function tuyChecks(p, st) {
+ const ck = (ok, s) => `<li class="${ok == null ? 'man' : ok ? 'ok' : 'no'}">${ok == null ? '○' : ok ? '✓' : '✗'} ${s}</li>`;
+ const ctx = p?.ctx || st.ctxNow;
+ return `<ul class="ck">
+  ${ck(ctx ? !!ctx.k : null, `Bối cảnh khung ${st.htf || 'lớn'}: ${ctx ? ctx.txt : 'chưa đủ dữ liệu'}`)}
+  ${ck(p ? true : null, p ? `Giá được đẩy lên từ đáy +${(p.gain * 100).toFixed(0)}%, khối lượng tăng` : 'Giá được đẩy lên từ đáy 1–2 nhịp, khối lượng tăng')}
+  ${ck(p ? true : null, p ? `${p.cs.length} nhịp điều chỉnh, biên độ giảm dần: ${p.cs.map(c => (c.dep * 100).toFixed(1) + '%').join(' → ')}` : 'Các nhịp điều chỉnh 1, 2, 3 có biên độ và khối lượng giảm dần')}
+  ${ck(p ? true : null, p ? `Khối lượng nhịp 3 cạn kiệt: ${fv(p.v3)} = ${(p.v3 / p.vma3 * 100).toFixed(0)}% TB50` : 'Nhịp điều chỉnh cuối (3) cạn kiệt thanh khoản')}
+  ${ck(p ? p.ck.vol9 : null, p ? `Đợt đẩy lên 9 có khối lượng tăng: ${fv(p.vol9)} so với ${fv(p.v3)} ở nhịp 3` : 'Đợt đẩy lên 9 có khối lượng tăng, tạo đỉnh 7')}
+  ${ck(p ? p.corr > 0 : null, p ? `Đã đóng ${p.corr} nến điều chỉnh ở nhịp rũ bỏ 4` : 'Đóng ít nhất 1 nến điều chỉnh ở nhịp 4')}
+  ${ck(p ? p.ck.vol4 : null, p ? `Khối lượng nhịp 4 (${fv(p.vol4)}) thấp hơn đợt 9 (${fv(p.vol9)})` : 'Khối lượng nhịp 4 thấp hơn đợt đẩy lên 9')}
+  ${ck(p ? p.ck.lo4 : null, p ? `Đáy nhịp 4 ${p.lo4 != null ? fmt(p.lo4) : '–'} ${p.ck.lo4 ? '≥' : '<'} đáy nhịp 3 ${fmt(p.low3)}` : 'Đáy nhịp 4 cao hơn hoặc bằng đáy nhịp 3')}
+  ${ck(p ? p.i != null : null, p ? (p.i != null ? `Nến ${tf} đóng ${fmt(p.entry)} vượt đỉnh 7 ${fmt(p.top)}` : `Chờ nến ${tf} đóng trên đỉnh 7 ${fmt(p.top)}`) : 'Nến ngày đóng cửa vượt đỉnh 7 (đỉnh thân nến cao nhất của đợt 9)')}
+ </ul>`;
+}
+function renderTuyenPanel() {
+ const el = $('#p_ty'), st = TUY.st, o = TUY.opt;
+ if (!ind.tuyen?.on) { el.innerHTML = `<div class="ih"><b>Tuyen – nền giá B / B2</b></div><p class="note">Chỉ báo đang tắt.</p><button class="aclr" data-ty="on">Bật chỉ báo Tuyen</button>`; return }
+ if (!st) { el.innerHTML = `<div class="ih"><b>Tuyen – nền giá B / B2</b></div><p class="note">${bars.length < 80 ? 'Cần ít nhất 80 nến.' : 'Đang tính…'}</p>`; return }
+ const lt = st.sigs[st.sigs.length - 1], recent = lt && bars.length - 1 - lt.i <= 5 && lt.exitI == null;
+ let state, cls, why, p = null;
+ if (st.cand) { p = st.cand; state = `ỨNG VIÊN MUA ${p.kind} – chờ nến đóng`; cls = 'y'; why = `Nến ${tf} đang chạy đã vượt đỉnh 7 (${fmt(p.top)}). Chỉ tính khi nến ĐÓNG CỬA trên đỉnh 7.` }
+ else if (recent) { p = lt; state = `ĐIỂM MUA AN TOÀN ${lt.kind}`; cls = 'g'; why = `Nến ${tf} ngày ${dstr(lt.t)} đóng ${fmt(lt.entry)} vượt đỉnh 7 ${fmt(lt.top)}.` }
+ else if (st.live) { p = st.live; const ok = p.ck.vol4 && p.ck.lo4, wk = p.ck.ctx || !o.ctx; state = !ok ? 'NỀN CHƯA ĐẠT' : wk ? 'CHỜ VƯỢT ĐỈNH 7' : 'NỀN ĐẠT – TUẦN CHƯA ĐẠT'; cls = ok && wk ? 'y' : 'x'; why = ok && !wk ? `Nền ngày đã đủ chuỗi, đỉnh 7 = ${fmt(p.top)}, nhưng khung tuần đang giảm nên chưa tính là điểm mua B/B2. Chờ khung tuần cải thiện.` : ok ? `Đang ở nhịp rũ bỏ 4. Mua khi nến ${tf} đóng trên ${fmt(p.top)} (cách giá hiện tại ${pc((p.top / bars[bars.length - 1].close - 1) * 100)}).` : 'Nhịp 4 đang vi phạm điều kiện (khối lượng hoặc đáy), chưa phải điểm mua.' }
+ else { state = 'CHƯA CÓ NỀN GIÁ ĐẠT'; cls = 'x'; why = 'Chưa thấy nền đủ chuỗi: đẩy lên từ đáy → điều chỉnh 1-2-3 thu hẹp, cạn cung → đợt 9 → nhịp rũ bỏ 4.' }
+ const ctx = st.ctxNow, s = st.stats;
+ const row = t => `<tr><td>${dstr(t.t)}</td><td><b class="up">${t.kind}</b></td><td>${fmt(t.entry)}</td><td>${fmt(t.sl)}</td><td class="${t.res > 0 ? 'up' : t.res < 0 ? 'dn' : ''}">${t.res != null ? (t.res > 0 ? '+' : '') + t.res.toFixed(1) + 'R' : esc(t.status)}</td></tr>`;
+ const sc = TUY.scan;
+ el.innerHTML = `<div class="ih"><b>Tuyen – nền giá B / B2</b><span>${esc(label(cur.s))} · ${tf} · bối cảnh ${st.htf || tf}</span></div>
+ <div class="adst ${cls}"><b>${state}</b><small>${why}</small></div>
+ ${tf !== '1D' ? `<p class="note">Phương pháp này dùng cho khung ngày (D) với bối cảnh khung tuần (W). Đang xem khung ${tf}.</p>` : ''}
+ <div class="cds two">${card('Bối cảnh ' + (st.htf || 'khung lớn'), ctx ? (ctx.k ? 'Điểm ' + ctx.k : 'Không mua') : '–', ctx ? ctx.txt : '', ctx?.k ? 'up' : 'dn')}${card('Kết quả quá khứ', s.n ? (s.sumR >= 0 ? '+' : '') + s.sumR.toFixed(1) + 'R' : '–', s.n ? `${s.n} lệnh · thắng ${s.win} (${(s.win / s.n * 100).toFixed(0)}%) · TB ${s.avgR.toFixed(2)}R` : 'chưa có lệnh đóng', s.sumR >= 0 ? 'up' : 'dn')}</div>
+ ${p ? sec(p.i != null ? 'Lệnh theo điểm mua' : 'Mức cần theo dõi') + (p.i != null ? kv('Giá vào (nến đóng)', fmt(p.entry)) + kv('Cắt lỗ – dưới đáy nhịp 4', `<span class="dn">${fmt(p.sl)}</span> (${pc((p.sl / p.entry - 1) * 100)})`) + kv('Mục tiêu 2R / 3R', `<span class="up">${fmt(p.tp1)} / ${fmt(p.tp2)}</span>`) : kv('Đỉnh 7 – điểm mua khi đóng trên', `<b>${fmt(p.top)}</b>`) + kv('Đáy nhịp 4 (dự kiến cắt lỗ)', p.lo4 != null ? fmt(p.lo4) : '–') + kv('Đáy nhịp 3 – không được thủng', fmt(p.low3))) : ''}
+ ${sec('Checklist nền giá', 'theo bài lý thuyết nền giá')}${tuyChecks(p, st)}
+ ${st.sigs.length ? sec('Các điểm mua đã có', st.sigs.length + ' lần') + `<table class="tl"><thead><tr><td>Ngày</td><td>Điểm</td><td>Vào</td><td>SL</td><td>Kết quả</td></tr></thead><tbody>${st.sigs.slice(-12).reverse().map(row).join('')}</tbody></table>` : ''}
+ <p class="note">Kết quả quá khứ tính máy móc: cắt lỗ dưới đáy nhịp 4, chốt một nửa ở 2R rồi dời cắt lỗ về giá vào, phần còn lại chốt ở 3R. Đây là kiểm tra lại trên dữ liệu cũ, không bảo đảm kết quả sau này.</p>
+ ${sec('Quét danh mục', `${(wl.vn || []).length + (wl.cx || []).length} mã · khung ngày`)}
+ ${sc?.busy ? `<div class="pgb"><i style="width:${sc.p * 100}%"></i></div><p class="note">${esc(sc.msg)}</p>` : `<div class="ab2" style="padding:0 12px"><button data-ty="scan" class="pri">Quét tìm điểm mua B / B2</button></div>`}
+ ${sc?.rows ? (sc.rows.length ? `<table class="tl"><tbody>${sc.rows.map(r => `<tr data-go="${esc(r.s)}" data-gt="${r.t}" style="cursor:pointer"><td><b>${esc(label(r.s))}</b></td><td class="${r.cls}">${esc(r.st)}</td><td>${esc(r.info)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Không mã nào trong danh mục đang có điểm mua hoặc đang chờ vượt đỉnh 7.</p>') + `<p class="note">Quét lúc ${new Date(sc.at).toLocaleTimeString('vi-VN')}. Bấm vào mã để mở biểu đồ.</p>` : ''}
+ ${sec('Tuỳ chọn')}<div style="padding:0 12px;display:grid;gap:6px;font-size:12.5px">
+  <label><input type="checkbox" data-to="ctx" ${o.ctx ? 'checked' : ''}> Chỉ báo điểm mua khi bối cảnh khung tuần đạt (B hoặc B2)</label>
+  <label><input type="checkbox" data-to="notify" ${o.notify ? 'checked' : ''}> Báo khi có điểm mua mới</label>
+  <label>Mức tăng tối thiểu từ đáy trước khi tạo nền <input type="number" data-to="rise" value="${o.rise}" min="5" max="100" step="5" style="width:60px"> %</label>
+ </div>`;
+}
+async function tuyScan() {
+ const list = [...(wl.vn || []).map(s => [s, 'vn']), ...(wl.cx || []).map(s => [s, 'cx'])];
+ TUY.scan = { busy: true, p: 0, msg: 'Đang tải dữ liệu…' }; renderTuyenPanel();
+ const rows = [];
+ for (let k = 0; k < list.length; k++) {
+  const [s, t] = list[k];
+  try {
+   const d = t === 'cx' ? await bnBars(s, '1d') : await vnBars(s, 'D', 365 * 4);
+   const w = t === 'cx' ? await bnBars(s, '1w') : await vnBars(s, 'W', 365 * 8);
+   const r = tuyCompute({ h: '1W', b: w }, d);
+   if (r) { const lt = r.sigs[r.sigs.length - 1], c = d[d.length - 1].close;
+    if (r.cand) rows.push({ s, t, st: 'Ứng viên ' + r.cand.kind, cls: 'up', info: `đang vượt đỉnh 7 ${fmt(r.cand.top)}`, o: 0 });
+    else if (lt && d.length - 1 - lt.i <= 5 && lt.exitI == null) rows.push({ s, t, st: 'Điểm mua ' + lt.kind, cls: 'up', info: `${dstr(lt.t)} · SL ${fmt(lt.sl)}`, o: 1 });
+    else if (r.live && r.live.ck.vol4 && r.live.ck.lo4) rows.push({ s, t, st: r.live.ck.ctx ? 'Chờ vượt đỉnh 7' : 'Nền đạt, tuần chưa', cls: '', info: `${fmt(r.live.top)} (${pc((r.live.top / c - 1) * 100)})`, o: r.live.ck.ctx ? 2 : 3 }) }
+  } catch (e) {}
+  TUY.scan.p = (k + 1) / list.length; TUY.scan.msg = `Đã quét ${k + 1}/${list.length} mã`; if (tab === 'ty') renderTuyenPanel();
+ }
+ TUY.scan = { rows: rows.sort((a, b) => a.o - b.o), at: Date.now() }; if (tab === 'ty') renderTuyenPanel();
+}
+$('#p_ty').addEventListener('click', e => {
+ const g = e.target.closest('[data-go]'); if (g) return select(g.dataset.go, g.dataset.gt);
+ const b = e.target.closest('[data-ty]'); if (!b) return;
+ if (b.dataset.ty === 'on') { setInd('tuyen', true); renderTuyenPanel() }
+ if (b.dataset.ty === 'scan') tuyScan();
+});
+$('#p_ty').addEventListener('change', e => { const k = e.target.dataset.to; if (!k) return; TUY.opt[k] = e.target.type === 'checkbox' ? e.target.checked : Math.max(5, Math.min(100, +e.target.value || 15)); save('tuyopt', TUY.opt); TUY.last = 0; tuyenRun(true) });
+/* ---------- Bar Replay: tua lại khung thời gian cũ ---------- */
+const RP = { on: false, pick: false, full: null, k: 0, play: false, timer: null, spd: +load('rpspd', 1000) };
+function rpIdx(t) { const f = RP.full || bars; let i = f.length - 1; while (i > 0 && f[i].time > t) i--; return i }
+function rpUI() {
+ const b = $('#rpbar'), on = RP.on || RP.pick; b.hidden = !on; $('#rpb').classList.toggle('on', on); $('#rpl').hidden = !RP.pick;
+ document.body.classList.toggle('replay', RP.on);
+ if (!on) return;
+ if (RP.pick) { b.innerHTML = `<b>Tua lại</b><span class="rpi">Bấm vào biểu đồ để chọn nến bắt đầu</span><button data-rp="rand">Ngẫu nhiên</button><label class="rpd">Ngày <input type="date" id="rpdt"></label><button data-rp="x" title="Huỷ">✕</button>`; return }
+ const f = RP.full, c = f[RP.k], left = f.length - 1 - RP.k;
+ b.innerHTML = `<button data-rp="pick" title="Chọn lại điểm bắt đầu">⟲<span class="rpt"> Chọn điểm</span></button>
+ <button data-rp="back" title="Lùi 1 nến (Shift+←)">⏮</button>
+ <button data-rp="play" class="pri" title="Chạy / dừng (Shift+↓)">${RP.play ? '⏸' : '▶'}</button>
+ <button data-rp="fwd" title="Tới 1 nến (Shift+→)">⏭</button>
+ <select id="rpsp" title="Tốc độ">${[[3000, '3 s/nến'], [1000, '1 s/nến'], [500, '0,5 s/nến'], [200, '0,2 s/nến'], [100, '0,1 s/nến']].map(([v, l]) => `<option value="${v}" ${RP.spd == v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+ <span class="rpi">${dstr(c.time)}<span class="rpt"> · còn ${left} nến</span></span>
+ <button data-rp="x" title="Thoát tua lại, về hiện tại"><span class="rpt">Về hiện tại </span>✕</button>`;
+}
+function rpPick() { if (!bars.length) return; rpPause(); RP.pick = true; rpUI(); toast('Bấm vào một nến trên biểu đồ để bắt đầu tua lại từ đó.', 2500) }
+function rpStart(t, keepView) {
+ if (!RP.on) RP.full = bars;
+ const f = RP.full; if (f.length < 20) return toast('Không đủ nến để tua lại.');
+ const ts = chart?.timeScale(), r = ts?.getVisibleLogicalRange(), w = r ? Math.max(30, Math.round(r.to - r.from)) : 120;
+ RP.k = Math.min(Math.max(rpIdx(t), 10), f.length - 2); RP.on = true; RP.pick = false;
+ bars = f.slice(0, RP.k + 1); build();
+ chart.timeScale().setVisibleLogicalRange({ from: RP.k - w + 8, to: RP.k + 8 });
+ rpUI();
+}
+function rpFwd() {
+ if (!RP.on) return;
+ if (RP.k >= RP.full.length - 1) { rpPause(); toast('Đã tua tới nến mới nhất. Bấm "Về hiện tại" để xem trực tiếp.'); return }
+ RP.k++; applyBarCore(RP.full[RP.k], true); rpUI();
+}
+function rpBack() {
+ if (!RP.on || RP.k <= 10) return; rpPause();
+ const r = chart.timeScale().getVisibleLogicalRange(); RP.k--; bars = RP.full.slice(0, RP.k + 1); build();
+ if (r) chart.timeScale().setVisibleLogicalRange({ from: r.from - 1, to: r.to - 1 }); rpUI();
+}
+function rpPlay() { if (!RP.on) return; if (RP.play) return rpPause(); RP.play = true; rpUI(); RP.timer = setInterval(() => { rpFwd(); if (!RP.play) return }, RP.spd) }
+function rpPause() { RP.play = false; clearInterval(RP.timer); RP.timer = null; if (RP.on) { ALD.last = 0; TUY.last = 0; aldenRun(true); tuyenRun(true); rpUI() } }
+function rpReset() { RP.play = false; clearInterval(RP.timer); RP.on = false; RP.pick = false; RP.full = null; rpUI() }
+function rpExit() {
+ if (!RP.on) return rpReset();
+ const f = RP.full; rpReset(); bars = f;
+ delete ALD.seen[cur.s + '|' + tf]; delete TUY.seen[cur.s + '|' + tf];
+ build(); chart.timeScale().scrollToRealTime();
+}
+function rpLive(b) { const f = RP.full, l = f[f.length - 1]; if (l && b.time < l.time) return; if (l && b.time === l.time) f[f.length - 1] = b; else f.push(b); if (!RP.play) rpUI() }
+$('#rpbar').addEventListener('click', e => {
+ const b = e.target.closest('[data-rp]'); if (!b) return; const a = b.dataset.rp;
+ if (a === 'x') return RP.on ? rpExit() : rpReset();
+ if (a === 'pick') return rpPick();
+ if (a === 'rand') { const f = RP.full || bars, i = 60 + Math.floor(Math.random() * Math.max(1, f.length - 120)); return rpStart(f[i].time) }
+ if (a === 'play') return rpPlay();
+ if (a === 'fwd') { rpPause(); return rpFwd() }
+ if (a === 'back') return rpBack();
+});
+$('#rpbar').addEventListener('change', e => {
+ if (e.target.id === 'rpsp') { RP.spd = +e.target.value; save('rpspd', RP.spd); if (RP.play) { rpPause(); rpPlay() } }
+ if (e.target.id === 'rpdt' && e.target.value) rpStart(Date.parse(e.target.value + 'T23:59:59Z') / 1000);
+});
+$('#rpb').addEventListener('click', () => RP.on || RP.pick ? (RP.on ? rpExit() : rpReset()) : rpPick());
+document.addEventListener('keydown', e => {
+ if (!RP.on || !e.shiftKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+ if (e.key === 'ArrowRight') { e.preventDefault(); rpPause(); rpFwd() }
+ else if (e.key === 'ArrowLeft') { e.preventDefault(); rpBack() }
+ else if (e.key === 'ArrowDown') { e.preventDefault(); rpPlay() }
+});
 const TFN = { '15m': '15m', '1H': '1H', '4H': '4H', '1D': '1D', '1W': '1W' };
 /* ---------- Alden: tự kiểm tra (walk-forward) & tự điều chỉnh thông số ---------- */
 const ALD_DEF = { A: true, B: true, fibLo: .45, fibHi: .7, buf: .5, minF: 2, mgmt: 'half' };
@@ -1735,7 +2031,7 @@ function evalSet(runs, P) {
  return { is: f(r.is), oos: f(r.oos) };
 }
 async function aldSelfCheck(manual) {
- if (ALD.checking || !bars.length) return;
+ if (ALD.checking || !bars.length || TF[tf].mo) return;
  const mk = cur.t, tfx = tf, key = mk + '|' + tfx, sym0 = cur.s;
  ALD.checking = { p: 0, msg: 'Đang tải dữ liệu các mã…' }; if (tab === 'ad') renderAldenPanel();
  try {
@@ -1805,7 +2101,7 @@ function selfCheckHTML() {
 function renderAldenPanel() {
  const el = $('#p_ad'), st = ALD.st, o = ALD.opt;
  if (!ind.alden?.on) { el.innerHTML = `<div class="ih"><b>Định vị Alden</b></div><p class="note">Chỉ báo đang tắt.</p><button class="aclr" data-ad="on">Bật chỉ báo Định vị Alden</button>`; return }
- if (!st) { el.innerHTML = `<div class="ih"><b>Định vị Alden</b></div><p class="note">${bars.length < 120 ? 'Cần ít nhất 120 nến. Chọn khung thời gian dài hơn hoặc mã có nhiều dữ liệu hơn.' : 'Đang tính…'}</p>`; return }
+ if (!st) { el.innerHTML = `<div class="ih"><b>Định vị Alden</b></div><p class="note">${TF[tf].mo ? 'Kế hoạch Alden không dùng khung tháng, nên không có tín hiệu ở đây. Chọn 1W trở xuống.' : bars.length < 120 ? 'Cần ít nhất 120 nến. Chọn khung thời gian dài hơn hoặc mã có nhiều dữ liệu hơn.' : 'Đang tính…'}</p>`; return }
  const ht = st.ht, d = ht?.tr || 0, cs = canShort(), hn = st.htfName || tf, op = st.open, cand = st.cand;
  let state, cls, why;
  if (op) { state = `ĐANG CÓ LỆNH ${op.dir > 0 ? 'MUA' : 'BÁN'}`; cls = op.dir > 0 ? 'g' : 'r'; why = `Setup ${op.setup} từ ${dstr(op.t)}. ${op.tp1I != null ? 'Đã chạm TP1, SL dời về hoà vốn.' : 'Chưa chạm TP1.'}` }

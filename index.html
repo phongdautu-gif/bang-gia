@@ -73,6 +73,12 @@ aside h3 .add{padding:0 6px;font-size:12px;color:var(--ac);font-weight:600}
 main{display:grid;grid-template-columns:50px minmax(0,1fr) 330px;min-height:0}
 #cw{position:relative;min-height:0}
 #chart{position:absolute;inset:0}
+#rpb .ibi{fill:currentColor;stroke:none}#rpb.on{color:var(--ac)}
+#rpl{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #2962ff;z-index:3;pointer-events:none}
+#rpbar{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:6px 8px;background:var(--pn);border:1px solid var(--bd);border-radius:8px;box-shadow:0 6px 20px #0005;font-size:12.5px;max-width:calc(100% - 16px)}
+#rpbar[hidden]{display:none}#rpbar button{padding:5px 9px}#rpbar .pri{min-width:38px}#rpbar select,#rpbar input{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:4px;padding:4px}#rpbar .rpi{color:var(--mut);white-space:nowrap}
+body.replay #cw{box-shadow:inset 0 0 0 2px #2962ff55}
+@media (max-width:700px){#rpbar{bottom:26px;gap:4px;padding:5px;flex-wrap:nowrap}#rpbar .rpt{display:none}#rpbar button{padding:5px 7px}#rpbar .rpi{font-size:11px}}
 #lg{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none;font-size:12px;line-height:1.6}
 #lg b{font-size:14px}
 #lg span{margin-inline-end:8px}
@@ -227,13 +233,14 @@ footer{border-top:1px solid var(--bd);padding:5px 10px;color:var(--mut);font-siz
  <span class="iw"><button id="ib" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" class="ibi"><path d="M2 17l5-6 4 3 7-9"/><path d="M14 5h4v4"/></svg>Các chỉ báo<b id="ibn"></b><svg viewBox="0 0 10 6" class="chev"><path d="M1 1l4 4 4-4"/></svg></button><div id="menu" hidden></div></span>
  <span class="sep"></span>
  <span class="aw"><button id="alb" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 20 20" class="ibi"><circle cx="10" cy="11" r="6"/><path d="M10 8v3l2 1.5M4 3.5L2.5 5M16 3.5L17.5 5"/></svg>Cảnh báo<b id="aln"></b></button><div id="alp" hidden></div></span>
+ <button id="rpb" title="Tua lại khung thời gian cũ (Bar Replay)"><svg viewBox="0 0 20 20" class="ibi"><path d="M10 5L4 10l6 5zM17 5l-6 5 6 5z"/></svg>Tua lại</button>
  <button id="fit" title="Về dữ liệu mới nhất">Mới nhất</button>
  <button id="theme" title="Đổi nền sáng/tối">Sáng/Tối</button>
  <span id="st"><span class="dot" id="dot"></span><span id="stt">Đang kết nối…</span></span>
 </header>
 <main>
  <nav id="tools" aria-label="Công cụ đo vẽ"></nav>
- <div id="cw"><canvas id="ovb"></canvas><div id="chart"></div><canvas id="ov"></canvas><div id="lg"></div><div id="sel" hidden></div><input id="ti" hidden placeholder="Nhập chữ, Enter để lưu" aria-label="Nội dung ghi chú"><div id="msg"></div></div>
+ <div id="cw"><canvas id="ovb"></canvas><div id="chart"></div><canvas id="ov"></canvas><div id="rpl" hidden></div><div id="rpbar" hidden></div><div id="lg"></div><div id="sel" hidden></div><input id="ti" hidden placeholder="Nhập chữ, Enter để lưu" aria-label="Nội dung ghi chú"><div id="msg"></div></div>
  <aside>
   <div class="tabs" role="tablist"><button data-tab="wl">Danh mục</button><button data-tab="ov">Tổng quan</button><button data-tab="mf">Dòng tiền</button><button data-tab="ob">Sổ lệnh</button><button data-tab="ad">Alden</button><button data-tab="ty">Tuyen</button></div>
   <div class="pane" id="p_ov" hidden></div><div class="pane" id="p_mf" hidden></div><div class="pane" id="p_ob" hidden></div><div class="pane" id="p_ad" hidden></div><div class="pane" id="p_ty" hidden></div>
@@ -527,7 +534,9 @@ function build() {
  const ps = chart.panes(); ps.forEach((q, i) => q.setStretchFactor(i ? 1 : Math.max(2.5, 4 - ps.length * .3)));
  S.lines = []; refreshAlertLines();
  chart.subscribeCrosshairMove(prm => legend(prm.time ? bars.find(b => b.time === prm.time) : null, prm.seriesData));
+ chart.subscribeCrosshairMove(prm => { if (RP.pick) { const l = $('#rpl'); if (prm.point) { l.hidden = false; l.style.left = prm.point.x + 'px' } } });
  chart.subscribeClick(prm => {
+  if (RP.pick && prm.time != null) return rpStart(prm.time);
   if (!drawMode || !prm.point) return;
   const pr = S.c.coordinateToPrice(prm.point.y); if (pr == null) return;
   const v = +(+pr).toFixed(prec(pr));
@@ -552,14 +561,15 @@ function legend(b, sd) {
  }).join('') + '</div>';
  $('#lg').innerHTML = h;
 }
-function applyBar(b) {
+function applyBar(b) { if (RP.on) return rpLive(b); applyBarCore(b) }
+function applyBarCore(b, replay) {
  const l = bars[bars.length - 1];
  if (l && b.time < l.time) return;
  if (l && b.time === l.time) bars[bars.length - 1] = b; else bars.push(b);
  S.c.update(b);
  S.specs = calcAll();
  for (const { x, specs } of S.specs) for (const s of specs) { const se = S.ind[x.id + ':' + s.key], p = s.pts[s.pts.length - 1]; s.se = se; if (se && p) try { se.update(p) } catch (e) {} }
- legend(null); onPrice(cur.s, b.close); aldenRun(); tuyenRun();
+ legend(null); if (!replay) onPrice(cur.s, b.close); aldenRun(); tuyenRun();
 }
 
 /* ---------- bảng chọn chỉ báo ---------- */
@@ -577,7 +587,7 @@ function openMenu(v) { const m = $('#menu'); m.hidden = !v; $('#ib').setAttribut
 function setInd(id, on) { ind[id].on = on; save('ind2', ind); countInd(); const c = document.querySelector(`[data-ic="${id}"]`); if (c) c.checked = on; build() }
 /* ---------- tải mã đang xem ---------- */
 async function loadChart() {
- const my = ++gen;
+ const my = ++gen, rpT = RP.on ? RP.full[RP.k].time : null; rpReset();
  wsChart?.close(); wsChart = null; clearTimeout(vnChartTimer);
  renderTop(); renderList(); renderLines(); if (I.s !== cur.s) loadInfo();
  msg('Đang tải dữ liệu ' + label(cur.s) + '…');
@@ -587,7 +597,7 @@ async function loadChart() {
   if (my !== gen) return;
   const raw = data; bars = t.mo === 2 && cur.t === 'cx' ? gopThang(raw, 2) : data;
   if (!bars.length) { msg('Không có dữ liệu cho ' + label(cur.s) + ' ở khung ' + tf); build(); return }
-  msg(''); build();
+  msg(''); build(); if (rpT != null) rpStart(rpT);
   if (cur.t === 'cx') wsChart = openWS([`${cur.s.toLowerCase()}@kline_${t.bn}`], d => { const k = d.k; if (!k || my !== gen) return;
    const b = { time: k.t / 1000 + TZ, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v };
    if (t.mo !== 2) return applyBar(b);
@@ -1150,6 +1160,7 @@ function evalAlerts(sym) {
  }
 }
 function fireAlert(a) {
+ if (RP.on && a.src === 'alden') return;
  a.lastFire = Date.now(); a.hits = (a.hits || 0) + 1; if (a.once) a.on = false;
  const msg = adesc(a) + (a.note ? ' · ' + a.note : ''), px = lastPx[a.sym];
  alog.unshift({ at: Date.now(), sym: a.sym, t: a.t, msg, px }); if (alog.length > 100) alog.length = 100;
@@ -1930,6 +1941,73 @@ $('#p_ty').addEventListener('click', e => {
  if (b.dataset.ty === 'scan') tuyScan();
 });
 $('#p_ty').addEventListener('change', e => { const k = e.target.dataset.to; if (!k) return; TUY.opt[k] = e.target.type === 'checkbox' ? e.target.checked : Math.max(5, Math.min(100, +e.target.value || 15)); save('tuyopt', TUY.opt); TUY.last = 0; tuyenRun(true) });
+/* ---------- Bar Replay: tua lại khung thời gian cũ ---------- */
+const RP = { on: false, pick: false, full: null, k: 0, play: false, timer: null, spd: +load('rpspd', 1000) };
+function rpIdx(t) { const f = RP.full || bars; let i = f.length - 1; while (i > 0 && f[i].time > t) i--; return i }
+function rpUI() {
+ const b = $('#rpbar'), on = RP.on || RP.pick; b.hidden = !on; $('#rpb').classList.toggle('on', on); $('#rpl').hidden = !RP.pick;
+ document.body.classList.toggle('replay', RP.on);
+ if (!on) return;
+ if (RP.pick) { b.innerHTML = `<b>Tua lại</b><span class="rpi">Bấm vào biểu đồ để chọn nến bắt đầu</span><button data-rp="rand">Ngẫu nhiên</button><label class="rpd">Ngày <input type="date" id="rpdt"></label><button data-rp="x" title="Huỷ">✕</button>`; return }
+ const f = RP.full, c = f[RP.k], left = f.length - 1 - RP.k;
+ b.innerHTML = `<button data-rp="pick" title="Chọn lại điểm bắt đầu">⟲<span class="rpt"> Chọn điểm</span></button>
+ <button data-rp="back" title="Lùi 1 nến (Shift+←)">⏮</button>
+ <button data-rp="play" class="pri" title="Chạy / dừng (Shift+↓)">${RP.play ? '⏸' : '▶'}</button>
+ <button data-rp="fwd" title="Tới 1 nến (Shift+→)">⏭</button>
+ <select id="rpsp" title="Tốc độ">${[[3000, '3 s/nến'], [1000, '1 s/nến'], [500, '0,5 s/nến'], [200, '0,2 s/nến'], [100, '0,1 s/nến']].map(([v, l]) => `<option value="${v}" ${RP.spd == v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+ <span class="rpi">${dstr(c.time)}<span class="rpt"> · còn ${left} nến</span></span>
+ <button data-rp="x" title="Thoát tua lại, về hiện tại"><span class="rpt">Về hiện tại </span>✕</button>`;
+}
+function rpPick() { if (!bars.length) return; rpPause(); RP.pick = true; rpUI(); toast('Bấm vào một nến trên biểu đồ để bắt đầu tua lại từ đó.', 2500) }
+function rpStart(t, keepView) {
+ if (!RP.on) RP.full = bars;
+ const f = RP.full; if (f.length < 20) return toast('Không đủ nến để tua lại.');
+ const ts = chart?.timeScale(), r = ts?.getVisibleLogicalRange(), w = r ? Math.max(30, Math.round(r.to - r.from)) : 120;
+ RP.k = Math.min(Math.max(rpIdx(t), 10), f.length - 2); RP.on = true; RP.pick = false;
+ bars = f.slice(0, RP.k + 1); build();
+ chart.timeScale().setVisibleLogicalRange({ from: RP.k - w + 8, to: RP.k + 8 });
+ rpUI();
+}
+function rpFwd() {
+ if (!RP.on) return;
+ if (RP.k >= RP.full.length - 1) { rpPause(); toast('Đã tua tới nến mới nhất. Bấm "Về hiện tại" để xem trực tiếp.'); return }
+ RP.k++; applyBarCore(RP.full[RP.k], true); rpUI();
+}
+function rpBack() {
+ if (!RP.on || RP.k <= 10) return; rpPause();
+ const r = chart.timeScale().getVisibleLogicalRange(); RP.k--; bars = RP.full.slice(0, RP.k + 1); build();
+ if (r) chart.timeScale().setVisibleLogicalRange({ from: r.from - 1, to: r.to - 1 }); rpUI();
+}
+function rpPlay() { if (!RP.on) return; if (RP.play) return rpPause(); RP.play = true; rpUI(); RP.timer = setInterval(() => { rpFwd(); if (!RP.play) return }, RP.spd) }
+function rpPause() { RP.play = false; clearInterval(RP.timer); RP.timer = null; if (RP.on) { ALD.last = 0; TUY.last = 0; aldenRun(true); tuyenRun(true); rpUI() } }
+function rpReset() { RP.play = false; clearInterval(RP.timer); RP.on = false; RP.pick = false; RP.full = null; rpUI() }
+function rpExit() {
+ if (!RP.on) return rpReset();
+ const f = RP.full; rpReset(); bars = f;
+ delete ALD.seen[cur.s + '|' + tf]; delete TUY.seen[cur.s + '|' + tf];
+ build(); chart.timeScale().scrollToRealTime();
+}
+function rpLive(b) { const f = RP.full, l = f[f.length - 1]; if (l && b.time < l.time) return; if (l && b.time === l.time) f[f.length - 1] = b; else f.push(b); if (!RP.play) rpUI() }
+$('#rpbar').addEventListener('click', e => {
+ const b = e.target.closest('[data-rp]'); if (!b) return; const a = b.dataset.rp;
+ if (a === 'x') return RP.on ? rpExit() : rpReset();
+ if (a === 'pick') return rpPick();
+ if (a === 'rand') { const f = RP.full || bars, i = 60 + Math.floor(Math.random() * Math.max(1, f.length - 120)); return rpStart(f[i].time) }
+ if (a === 'play') return rpPlay();
+ if (a === 'fwd') { rpPause(); return rpFwd() }
+ if (a === 'back') return rpBack();
+});
+$('#rpbar').addEventListener('change', e => {
+ if (e.target.id === 'rpsp') { RP.spd = +e.target.value; save('rpspd', RP.spd); if (RP.play) { rpPause(); rpPlay() } }
+ if (e.target.id === 'rpdt' && e.target.value) rpStart(Date.parse(e.target.value + 'T23:59:59Z') / 1000);
+});
+$('#rpb').addEventListener('click', () => RP.on || RP.pick ? (RP.on ? rpExit() : rpReset()) : rpPick());
+document.addEventListener('keydown', e => {
+ if (!RP.on || !e.shiftKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+ if (e.key === 'ArrowRight') { e.preventDefault(); rpPause(); rpFwd() }
+ else if (e.key === 'ArrowLeft') { e.preventDefault(); rpBack() }
+ else if (e.key === 'ArrowDown') { e.preventDefault(); rpPlay() }
+});
 const TFN = { '15m': '15m', '1H': '1H', '4H': '4H', '1D': '1D', '1W': '1W' };
 /* ---------- Alden: tự kiểm tra (walk-forward) & tự điều chỉnh thông số ---------- */
 const ALD_DEF = { A: true, B: true, fibLo: .45, fibHi: .7, buf: .5, minF: 2, mgmt: 'half' };
